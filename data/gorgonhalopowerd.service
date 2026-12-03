@@ -20,4 +20,4 @@ ProtectSystem=full
 PrivateTmp=yes
 
 [Install]
-WantedBy=multi-user.target
+WantedBy=graphical.target

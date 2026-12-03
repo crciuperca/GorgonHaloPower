@@ -144,6 +144,7 @@ if [[ "$WITH_RYZENADJ" == "1" ]]; then
 fi
 
 systemctl daemon-reload
+systemctl disable gorgonhalopowerd >/dev/null 2>&1 || true
 systemctl enable gorgonhalopowerd
 if ! systemctl restart gorgonhalopowerd; then
     echo "The gorgonhalopowerd service did not start. Details:" >&2
