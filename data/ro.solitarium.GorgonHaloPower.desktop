@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Gorgon Halo Power
+GenericName=Power control
+Comment=Controlul puterii pentru AMD Ryzen AI Max (Strix Halo)
+Exec=/usr/local/bin/gorgonhalopower
+Icon=ro.solitarium.GorgonHaloPower
+Terminal=false
+Categories=Settings;HardwareSettings;
+Keywords=power;tdp;cpu;gpu;npu;amd;strix;halo;ryzen;undervolt;overclock;
+StartupNotify=true

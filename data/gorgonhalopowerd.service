@@ -1,0 +1,23 @@
+[Unit]
+Description=Power control daemon for Gorgon Halo Power
+After=power-profiles-daemon.service
+Wants=power-profiles-daemon.service
+
+[Service]
+Type=simple
+Environment=PYTHONPATH=/opt/gorgonhalopower
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/usr/bin/python3 -m gorgonhalopower.daemon
+Restart=on-failure
+RestartSec=3
+RuntimeDirectory=gorgonhalopower
+RuntimeDirectoryMode=0755
+StateDirectory=gorgonhalopower
+StateDirectoryMode=0750
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=full
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

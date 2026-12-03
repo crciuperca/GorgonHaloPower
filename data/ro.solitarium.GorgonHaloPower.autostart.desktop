@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Gorgon Halo Power
+Comment=Iconița Gorgon Halo Power din bara de sus
+Exec=/usr/local/bin/gorgonhalopower-tray
+Icon=ro.solitarium.GorgonHaloPower
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+X-GNOME-Autostart-Delay=3
+OnlyShowIn=GNOME;Unity;
