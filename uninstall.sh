@@ -3,7 +3,7 @@
 set -euo pipefail
 
 if [[ ${EUID:-$(id -u)} -ne 0 ]]; then
-    echo "Rulează cu sudo: sudo ./uninstall.sh [--purge]" >&2
+    echo "Run with sudo: sudo ./uninstall.sh [--purge]" >&2
     exit 1
 fi
 
@@ -47,4 +47,4 @@ fi
 
 update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
 gtk-update-icon-cache -f -t /usr/share/icons/hicolor >/dev/null 2>&1 || true
-echo "Gorgon Halo Power a fost dezinstalat."
+echo "Gorgon Halo Power has been uninstalled."

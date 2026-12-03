@@ -23,7 +23,7 @@ try:
     from gi.repository import AyatanaAppIndicator3 as AppIndicator  # noqa: E402
 except (ValueError, ImportError) as exc:  # pragma: no cover - depends on host
     print(
-        "Iconița are nevoie de: sudo apt install gir1.2-ayatanaappindicator3-0.1",
+        "The tray icon needs: sudo apt install gir1.2-ayatanaappindicator3-0.1",
         file=sys.stderr,
     )
     raise SystemExit(1) from exc
@@ -114,8 +114,8 @@ class Tray:
 def main(argv: list[str] | None = None) -> int:
     import argparse
 
-    parser = argparse.ArgumentParser(prog="gorgonhalopower-tray", description="Iconița Gorgon Halo Power din bara de sus")
-    parser.add_argument("--icon", default=None, help="nume de iconiță alternativ (debug)")
+    parser = argparse.ArgumentParser(prog="gorgonhalopower-tray", description="Gorgon Halo Power status-bar icon")
+    parser.add_argument("--icon", default=None, help="alternative icon name (debug)")
     parser.add_argument("--version", action="version", version=f"{APP_NAME} {APP_VERSION}")
     args, _ = parser.parse_known_args(argv)
     try:

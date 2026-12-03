@@ -90,13 +90,13 @@ CSS = """
 PRESET_INFO = {
     "remote": ("Remote", "25 W"),
     "eco": ("Eco", "35 W"),
-    "balanced": ("Echilibrat", "55 W"),
+    "balanced": ("Balanced", "55 W"),
     "local": ("LLM local", "90 W"),
-    "max": ("Maxim", "120 W"),
+    "max": ("Max", "120 W"),
 }
 
 EPP_LABELS = {
-    "power": "Power · economie maximă",
+    "power": "Power · maximum savings",
     "balance_power": "Balance power",
     "balance_performance": "Balance performance",
     "performance": "Performance",
@@ -114,8 +114,8 @@ PROFILE_LABELS = {
 
 DPM_LABELS = {
     "auto": "Auto",
-    "low": "Low · economie",
-    "high": "High · performanță",
+    "low": "Low · power saving",
+    "high": "High · performance",
 }
 
 
@@ -494,17 +494,17 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         self.header.set_title_widget(title_box)
 
         menu = Gio.Menu()
-        menu.append("Reîmprospătează", "app.refresh")
-        menu.append("Diagnostic", "app.doctor")
-        menu.append("Despre Gorgon Halo Power", "app.about")
+        menu.append("Refresh", "app.refresh")
+        menu.append("Diagnostics", "app.doctor")
+        menu.append("About Gorgon Halo Power", "app.about")
         menu_button = Gtk.MenuButton()
         menu_button.set_icon_name("open-menu-symbolic")
         menu_button.set_menu_model(menu)
         self.header.pack_end(menu_button)
         self.toolbar.add_top_bar(self.header)
 
-        self.banner = Adw.Banner(title="Serviciul Gorgon Halo Power nu rulează")
-        self.banner.set_button_label("Reîncearcă")
+        self.banner = Adw.Banner(title="Gorgon Halo Power service is not running")
+        self.banner.set_button_label("Retry")
         self.banner.connect("button-clicked", lambda *_: self._force_poll())
         self.banner.set_revealed(False)
         self.toolbar.add_top_bar(self.banner)
@@ -541,12 +541,12 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         card = make_card()
         head = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
         left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0, hexpand=True)
-        eyebrow = Gtk.Label(label="CONSUM ȚINTĂ", xalign=0)
+        eyebrow = Gtk.Label(label="POWER TARGET", xalign=0)
         eyebrow.add_css_class("hp-eyebrow")
         self.hero = Gtk.Label(label="55 W", xalign=0)
         self.hero.add_css_class("hp-hero")
         hero_sub = Gtk.Label(
-            label="Pachet CPU + GPU + NPU. Cu RyzenAdj limita este scrisă direct în SMU.",
+            label="CPU + GPU + NPU package. With RyzenAdj the limit is written directly to the SMU.",
             xalign=0,
             wrap=True,
         )
@@ -563,8 +563,8 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         card.append(head)
 
         self.watts = SliderControl(
-            "Limită de putere",
-            "15 W pentru sarcini ușoare, 130 W pentru inferență locală.",
+            "Power limit",
+            "15 W for light loads, 130 W for local inference.",
             15,
             130,
             1,
@@ -579,7 +579,7 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
             title, watts = PRESET_INFO[name]
             button = Gtk.Button()
             button.add_css_class("hp-preset")
-            button.set_tooltip_text(f"Aplică scenariul {title}")
+            button.set_tooltip_text(f"Apply the {title}")
             child = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
             title_label = Gtk.Label(label=title)
             title_label.add_css_class("hp-preset-title")
@@ -598,10 +598,10 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         self.spinner = Gtk.Spinner()
         apply_row.append(self.result_label)
         apply_row.append(self.spinner)
-        self.reset_button = Gtk.Button(label="Resetează")
+        self.reset_button = Gtk.Button(label="Reset")
         self.reset_button.add_css_class("flat")
         self.reset_button.connect("clicked", lambda *_: self._on_reset())
-        self.apply_button = Gtk.Button(label="Aplică")
+        self.apply_button = Gtk.Button(label="Apply")
         self.apply_button.add_css_class("suggested-action")
         self.apply_button.connect("clicked", lambda *_: self._apply())
         self.apply_button.set_sensitive(False)
@@ -610,8 +610,8 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         card.append(apply_row)
         card.append(separator())
         self.autostart_switch = SwitchControl(
-            "Reaplică la pornire",
-            "Salvează setările curente și le aplică automat la fiecare boot.",
+            "Reapply at startup",
+            "Save current settings and apply them automatically on every boot.",
             True,
             self._on_autostart_changed,
         )
@@ -621,7 +621,7 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
     def _build_metrics_card(self) -> None:
         card = make_card()
         row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12, homogeneous=True)
-        self.metric_power = MetricTile("Pachet")
+        self.metric_power = MetricTile("Package")
         self.metric_cpu = MetricTile("CPU")
         self.metric_gpu = MetricTile("GPU")
         self.metric_ram = MetricTile("RAM")
@@ -630,9 +630,9 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         card.append(row)
 
         legend = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
-        power_legend = Gtk.Label(label="— putere (W)")
+        power_legend = Gtk.Label(label="— power (W)")
         power_legend.add_css_class("hp-dim")
-        temp_legend = Gtk.Label(label="— temperatură (°C)")
+        temp_legend = Gtk.Label(label="— temperature (°C)")
         temp_legend.add_css_class("hp-dim")
         legend.append(power_legend)
         legend.append(temp_legend)
@@ -642,10 +642,10 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         self.content.append(card)
 
     def _build_cpu_card(self) -> None:
-        card = make_card("Procesor", "Ryzen AI Max · 16 nuclee / 32 fire · amd-pstate EPP")
+        card = make_card("Processor", "Ryzen AI Max · 16 cores / 32 threads · amd-pstate EPP")
         self.cpu_slider = SliderControl(
-            "Frecvență maximă",
-            "Plafonul se aplică tuturor nucleelor. Boost-ul poate depăși acest plafon doar dacă este activ.",
+            "Maxum frequency",
+            "The ceiling applies to all cores. Boost can exceed it only when enabled.",
             600,
             5250,
             100,
@@ -657,7 +657,7 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         card.append(separator())
         self.boost = SwitchControl(
             "Boost (turbo)",
-            "Permite procesorului să urce peste frecvența de bază.",
+            "Allow the CPU to clock above its base frequency.",
             True,
             self._on_control_changed,
         )
@@ -665,15 +665,15 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         card.append(separator())
         self.epp = ComboControl(
             "Energy Performance Preference",
-            "Cât de agresiv urcă frecvența la sarcini scurte.",
+            "How aggressively the CPU ramps up for short bursts.",
             [(value, EPP_LABELS.get(value, value)) for value in ("power", "balance_power", "balance_performance", "performance")],
             self._on_control_changed,
         )
         card.append(self.epp)
         card.append(separator())
         self.governor = ComboControl(
-            "Guvernator",
-            "Cu amd-pstate, `powersave` scalează dinamic; `performance` ține frecvența sus.",
+            "Governor",
+            "With amd-pstate, `powersave` scales dynamically; `performance` keeps clocks high.",
             [("powersave", "powersave"), ("performance", "performance")],
             self._on_control_changed,
         )
@@ -683,25 +683,25 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         self.content.append(card)
 
     def _build_gpu_card(self) -> None:
-        card = make_card("GPU integrat", "RDNA 3.5 · pachet comun cu CPU · SCLK 600–3000 MHz")
+        card = make_card("Integrated GPU", "RDNA 3.5 · shared package with CPU · SCLK 600–3000 MHz")
         self.dpm = ComboControl(
-            "Nivel DPM",
-            "Auto lasă driverul să decidă; High ține GPU-ul la frecvență mare.",
+            "DPM level",
+            "Auto lets the driver decide; High keeps the GPU at high clocks.",
             [(value, DPM_LABELS[value]) for value in ("auto", "low", "high")],
             self._on_control_changed,
         )
         card.append(self.dpm)
         card.append(separator())
         self.gpu_cap = SwitchControl(
-            "Plafonează frecvența GPU",
-            "Scrie în tabela overdrive amdgpu (pp_od_clk_voltage).",
+            "Cap GPU frequency",
+            "Writes the amdgpu overdrive table (pp_od_clk_voltage).",
             False,
             self._on_gpu_cap_changed,
         )
         card.append(self.gpu_cap)
         self.gpu_slider = SliderControl(
-            "SCLK maxim",
-            "Sub 1000 MHz GPU-ul consumă puțin; 3000 MHz este maximul overdrive-ului.",
+            "Max SCLK",
+            "Below 1000 MHz the GPU draws little; 3000 MHz is the overdrive maximum.",
             600,
             3000,
             50,
@@ -713,18 +713,18 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         card.append(self.gpu_slider)
         self.gpu_note = add_note(
             card,
-            "Overclocking-ul GPU depinde de `amdgpu.ppfeaturemask` și de BIOS. "
-            "Dacă scrierea este refuzată, aplicația îți va spune.",
+            "GPU overclocking depends on `amdgpu.ppfeaturemask` and the BIOS. "
+            "If the write is refused, the app will tell you.",
         )
         self.content.append(card)
 
     def _build_fan_card(self) -> None:
         card = make_card(
-            "Ventilatoare",
-            "EC/BIOS · două ventilatoare CPU + unul de sistem · curbă hardware sau firmware",
+            "Fans",
+            "EC/BIOS · two CPU fans + one system fan · hardware or firmware curve",
         )
         status_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        self.fan_status = Gtk.Label(label="Se detectează…", xalign=0, hexpand=True)
+        self.fan_status = Gtk.Label(label="Detecting…", xalign=0, hexpand=True)
         self.fan_status.add_css_class("hp-row-title")
         self.fan_temp = Gtk.Label(label="", xalign=1)
         self.fan_temp.add_css_class("hp-dim")
@@ -734,16 +734,16 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
 
         self.fan_controls = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
         self.fan_mode = ComboControl(
-            "Mod",
-            "Auto lasă EC-ul să decidă; Curbă folosește pragurile de mai jos; Fix ține un nivel constant.",
-            [("auto", "Auto (firmware)"), ("curve", "Curbă"), ("fixed", "Viteză fixă")],
+            "Mode",
+            "Auto lets the EC decide; Curve uses the thresholds below; Fixed holds a constant level.",
+            [("auto", "Auto (firmware)"), ("curve", "Curve"), ("fixed", "Fixed speed")],
             self._on_fan_changed,
         )
         self.fan_controls.append(self.fan_mode)
         self.fan_controls.append(separator())
 
         self.fan_curve_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
-        curve_label = Gtk.Label(label="Praguri de temperatură pentru treptele 20/40/60/80/100%", xalign=0)
+        curve_label = Gtk.Label(label="Temperature thresholds for the 20/40/60/80/100% steps", xalign=0)
         curve_label.add_css_class("hp-row-title")
         self.fan_curve_box.append(curve_label)
         self.fan_points_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6, homogeneous=True)
@@ -762,8 +762,8 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
             self.fan_spins.append(spin)
         self.fan_curve_box.append(self.fan_points_box)
         hint = Gtk.Label(
-            label="Temperaturile trebuie să crească de la 20% la 100%. "
-            "Rampdown-ul se calculează automat cu 5 °C sub rampup.",
+            label="Temperatures must increase from 20% to 100%. "
+            "Ramp-down is computed automatically 5 °C below ramp-up.",
             xalign=0,
             wrap=True,
         )
@@ -772,8 +772,8 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         self.fan_controls.append(self.fan_curve_box)
 
         self.fan_level = SliderControl(
-            "Nivel fix",
-            "0 = oprit, 1 = 20%, 5 = 100%.",
+            "Fixed level",
+            "0 = off, 1 = 20%, 5 = 100%.",
             0,
             5,
             1,
@@ -787,7 +787,7 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         self.fan_hint = Gtk.Label(label="", xalign=0, hexpand=True, wrap=True)
         self.fan_hint.add_css_class("hp-dim")
         self.fan_spinner = Gtk.Spinner()
-        self.fan_apply = Gtk.Button(label="Aplică ventilatoarele")
+        self.fan_apply = Gtk.Button(label="Apply fans")
         self.fan_apply.connect("clicked", lambda *_: self._apply_fan())
         self.fan_apply.set_sensitive(False)
         apply_row.append(self.fan_hint)
@@ -801,17 +801,17 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         self.content.append(card)
 
     def _build_npu_card(self) -> None:
-        card = make_card("NPU · XDNA 2", "Driver amdxdna · fără interfață de frecvență în kernelul mainline")
+        card = make_card("NPU · XDNA 2", "amdxdna driver · no frequency interface in the mainline kernel")
         self.npu_switch = SwitchControl(
-            "Pornește NPU",
-            "Oprit eliberează driverul PCI și reduce consumul de repaus; repornirea îl readuce pentru aplicații AI.",
+            "Enable NPU",
+            "Off releases the PCI driver and lowers idle power; turn it back on for AI apps.",
             True,
             self._on_control_changed,
         )
         card.append(self.npu_switch)
         card.append(separator())
         status_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
-        status_title = Gtk.Label(label="Stare driver", xalign=0, hexpand=True)
+        status_title = Gtk.Label(label="Driver status", xalign=0, hexpand=True)
         status_title.add_css_class("hp-row-title")
         self.npu_status = Gtk.Label(label="—", xalign=1)
         self.npu_status.add_css_class("hp-value")
@@ -820,40 +820,40 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         card.append(status_row)
         add_note(
             card,
-            "Underclock/overclock pentru NPU nu este expus de kernel. Poți doar să-l lași activ sau să-l oprești.",
+            "NPU underclock/overclock is not exposed by the kernel. You can only leave it on or off.",
         )
         self.content.append(card)
 
     def _build_firmware_card(self) -> None:
         card = make_card(
-            "Profil firmware",
-            "Modul ACPI al platformei (BIOS/EC). Poate schimba limitele de putere, ventilatoarele și plafonul CPU.",
+            "Firmware profile",
+            "Platform ACPI mode (BIOS/EC). It can change power limits, fans and the CPU ceiling.",
         )
         self.profile = ComboControl(
             "Platform profile",
-            "Scris în /sys/firmware/acpi/platform_profile.",
+            "Written to /sys/firmware/acpi/platform_profile.",
             [("low-power", "Low power"), ("balanced", "Balanced"), ("performance", "Performance")],
             self._on_control_changed,
         )
         card.append(self.profile)
         self.ppd_note = add_note(
             card,
-            "power-profiles-daemon poate rescrie acest profil când se schimbă sursa de alimentare.",
+            "power-profiles-daemon may rewrite this profile when the power source changes.",
         )
         self.content.append(card)
 
     def _build_smu_card(self) -> None:
         card = make_card(
             "SMU · RyzenAdj",
-            "Limitele SMU se aplică imediat și se pierd la reboot. Necesită root, Secure Boot dezactivat și acces /dev/mem.",
+            "SMU limits apply immediately and are lost on reboot. Requires root, Secure Boot disabled and /dev/mem access.",
         )
-        self.smu_status = Gtk.Label(label="Se verifică…", xalign=0, wrap=True)
+        self.smu_status = Gtk.Label(label="Checking…", xalign=0, wrap=True)
         self.smu_status.add_css_class("hp-dim")
         card.append(self.smu_status)
         card.append(separator())
         self.tctl = SliderControl(
-            "Limită termică Tctl",
-            "Temperatura la care SMU reduce automat puterea.",
+            "Tctl thermal limit",
+            "Temperature at which the SMU throttles automatically.",
             60,
             110,
             1,
@@ -864,17 +864,17 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         card.append(separator())
         self.co = SliderControl(
             "Curve Optimizer (undervolt)",
-            "0 = oprit. Valori negative reduc tensiunea; pot cauza instabilitate. Se aplică doar la apăsarea Aplică.",
+            "0 = off. Negative values reduce voltage and may cause instability. Applied only when you press Apply.",
             -30,
             0,
             1,
-            lambda value: f"{int(value)}" if int(value) else "oprit",
+            lambda value: f"{int(value)}" if int(value) else "off",
             self._on_control_changed,
         )
         card.append(self.co)
         self.smu_note = add_note(
             card,
-            "Dacă RyzenAdj lipsește, aplică `sudo ./install.sh --with-ryzenadj` sau instalează-l manual.",
+            "If RyzenAdj is missing, run `sudo ./install.sh --with-ryzenadj` or install it manually.",
         )
         self.content.append(card)
 
@@ -917,10 +917,10 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         self._polling = False
         self._offline = True
         lowered = message.lower()
-        if "acces" in lowered or "permisiune" in lowered:
-            self.banner.set_title("Acces refuzat la serviciul Gorgon Halo Power")
+        if "access" in lowered or "permission" in lowered:
+            self.banner.set_title("Access denied to the Gorgon Halo Power service")
         else:
-            self.banner.set_title("Serviciul Gorgon Halo Power nu rulează")
+            self.banner.set_title("Gorgon Halo Power service is not running")
         self.banner.set_tooltip_text(message)
         self.banner.set_revealed(True)
         self.pill.set_label("offline")
@@ -941,23 +941,23 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         self._apply_caps(caps)
 
         sensors = data.get("sensors") or {}
-        self.metric_power.set(fmt_w(sensors.get("package_w")), "PPT pachet")
+        self.metric_power.set(fmt_w(sensors.get("package_w")), "PPT package")
         self.metric_cpu.set(fmt_temp(sensors.get("cpu_temp_c")), f"{sensors.get('cpu_avg_mhz') or '—'} MHz")
         self.metric_gpu.set(fmt_temp(sensors.get("gpu_temp_c")), f"{sensors.get('gpu_sclk_mhz') or '—'} MHz")
         self.metric_ram.set(
             f"{sensors.get('ram_used_gib') or '—'} GiB",
-            f"din {sensors.get('ram_total_gib') or '—'} GiB",
+            f"of {sensors.get('ram_total_gib') or '—'} GiB",
         )
         self.sparkline.push(sensors.get("package_w"), sensors.get("cpu_temp_c"))
         self.npu_status.set_label(str(sensors.get("npu_state") or "—"))
         self.last_label.set_label(
-            f"ultima aplicare: {data.get('state', {}).get('last_applied') or '—'}"
+            f"last applied: {data.get('state', {}).get('last_applied') or '—'}"
         )
         self._update_pill()
         self._update_smu_status(caps)
         self.footer_label.set_label(
             f"{APP_NAME} {APP_VERSION} · {caps.get('kernel', '')}"
-            + (" · simulare" if data.get("dry_run") else "")
+            + (" · simulation" if data.get("dry_run") else "")
         )
 
         state = data.get("state") or {}
@@ -978,13 +978,13 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         current_profile = (data.get("current") or {}).get("platform_profile") or ""
         if current_profile and settings.platform_profile and current_profile != settings.platform_profile:
             self.ppd_note.set_label(
-                f"Profilul firmware curent este „{current_profile}”, diferit de cel aplicat. "
-                "power-profiles-daemon sau BIOS-ul l-a schimbat; reaplică presetul dorit."
+                f"The current firmware profile is “{current_profile}”, different from the applied one. "
+                "power-profiles-daemon or the BIOS changed it; reapply the desired preset."
             )
             self.ppd_note.add_css_class("hp-warning")
         else:
             self.ppd_note.set_label(
-                "power-profiles-daemon poate rescrie acest profil când se schimbă sursa de alimentare."
+                "power-profiles-daemon may rewrite this profile when the power source changes."
             )
             self.ppd_note.remove_css_class("hp-warning")
         if not self._busy and self._settings_shown is not None:
@@ -1026,9 +1026,9 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         hw_max = int(caps.get("cpu_hw_max_mhz") or cpu_max)
         if hw_max > cpu_max + 50:
             self.cpu_note.set_label(
-                f"Profilul firmware limitează CPU la {cpu_max / 1000:.2f} GHz "
-                f"(max hardware {hw_max / 1000:.2f} GHz). Aplică presetul Echilibrat/LLM local "
-                "sau alege Balanced/Performance pentru deblocare."
+                f"The firmware profile caps the CPU at {cpu_max / 1000:.2f} GHz "
+                f"(hardware max {hw_max / 1000:.2f} GHz). Apply the Balanced/LLM local preset "
+                "or choose Balanced/Performance to unlock."
             )
             self.cpu_note.set_visible(True)
         else:
@@ -1043,15 +1043,15 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         self.gpu_slider.set_range(od_min, od_max, 50)
         if od and not caps.get("od_overdrive"):
             self.gpu_note.set_label(
-                "Plafonul SCLK este blocat: `amdgpu.ppfeaturemask` nu are bitul 0x4000. "
-                "Adaugă bitul 0x4000 (de exemplu `amdgpu.ppfeaturemask=0xfff7ffff`) în GRUB, "
-                "rulează `update-grub` și repornește. DPM-ul (low/high) funcționează și fără el."
+                "The SCLK cap is locked: `amdgpu.ppfeaturemask` lacks bit 0x4000. "
+                "Add bit 0x4000 (for example `amdgpu.ppfeaturemask=0xfff7ffff`) to GRUB, "
+                "run `update-grub` and reboot. DPM low/high still works without it."
             )
             self.gpu_note.add_css_class("hp-warning")
         else:
             self.gpu_note.set_label(
-                "Overclocking-ul GPU depinde de `amdgpu.ppfeaturemask` și de BIOS. "
-                "Dacă scrierea este refuzată, aplicația îți va spune."
+                "GPU overclocking depends on `amdgpu.ppfeaturemask` and the BIOS. "
+                "If the write is refused, the app will tell you."
             )
             self.gpu_note.remove_css_class("hp-warning")
 
@@ -1062,11 +1062,10 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         self.fan_note.set_visible(not fan_ec)
         if not fan_ec:
             self.fan_note.set_label(
-                "EVO-X5 Pro nu expune PWM/EC în kernel: cele 3 ventilatoare sunt "
-                "conduse de BIOS/EC. Setează curba din BIOS (dacă există Smart Fan) sau folosește "
-                "modurile P-MODE / profilul firmware. Pentru plăcile Sixunited AXB35 "
-                "există driverul experimental `ec_su_axb35`, pe care aplicația îl "
-                "detectează automat dacă este instalat."
+                "EVO-X5 Pro does not expose PWM/EC to the kernel: the 3 fans are "
+                "controlled by the BIOS/EC. Set the curve in the BIOS (if Smart Fan is available) "
+                "or use the P-MODE / firmware profile. Sixunited AXB35 boards have the experimental "
+                "`ec_su_axb35` driver, which the app detects automatically when installed."
             )
         self._update_fan_sensitivity()
         self._update_pill()
@@ -1078,15 +1077,15 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
             return
         caps = self.caps
         if caps.get("ryzenadj"):
-            self.pill.set_label("SMU activ")
+            self.pill.set_label("SMU active")
             self._set_pill_style("ok")
             self.pill.set_tooltip_text(caps.get("ryzenadj_path") or "")
         elif self.status and self.status.get("dry_run"):
-            self.pill.set_label("simulare")
+            self.pill.set_label("simulation")
             self._set_pill_style("warn")
-            self.pill.set_tooltip_text("Mod demonstrație: nu se scrie în hardware.")
+            self.pill.set_tooltip_text("Demo mode: nothing is written to hardware.")
         else:
-            self.pill.set_label("aproximativ")
+            self.pill.set_label("approx.")
             self._set_pill_style("warn")
             self.pill.set_tooltip_text(caps.get("ryzenadj_error") or "")
 
@@ -1100,10 +1099,10 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
     def _update_smu_status(self, caps: dict[str, Any]) -> None:
         if caps.get("ryzenadj"):
             self.hero_sub.set_label(
-                "Pachet CPU + GPU + NPU. Limita este scrisă direct în SMU prin RyzenAdj."
+                "CPU + GPU + NPU package. The limit is written directly to the SMU through RyzenAdj."
             )
             self.smu_status.set_label(
-                f"RyzenAdj activ · {caps.get('ryzenadj_path')} · "
+                f"RyzenAdj active · {caps.get('ryzenadj_path')} · "
                 f"STAPM {caps.get('smu_watts')} W · Tctl {caps.get('smu_tctl')} °C"
             )
             self.smu_status.remove_css_class("hp-warning")
@@ -1111,23 +1110,23 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
             self.tctl.set_sensitive(True)
             self.co.set_sensitive(True)
             self.smu_note.set_label(
-                "Curve Optimizer se aplică la fiecare apăsare Aplică. "
-                "Dacă sistemul devine instabil, resetează la 0 sau repornește."
+                "Curve Optimizer is applied on every Apply. "
+                "If the system becomes unstable, reset it to 0 or reboot."
             )
         else:
             self.hero_sub.set_label(
-                "RyzenAdj lipsește: slider-ul nu poate limita wații. Presetările aplică "
-                "profilul firmware și plafoanele CPU/GPU."
+                "RyzenAdj is missing: the slider cannot cap power. Presets still apply "
+                "the firmware profile and CPU/GPU ceilings."
             )
-            error = caps.get("ryzenadj_error") or "RyzenAdj nu este disponibil."
+            error = caps.get("ryzenadj_error") or "RyzenAdj is not available."
             self.smu_status.set_label(error)
             self.smu_status.remove_css_class("hp-ok")
             self.smu_status.add_css_class("hp-warning")
             self.tctl.set_sensitive(False)
             self.co.set_sensitive(False)
             self.smu_note.set_label(
-                "Fără RyzenAdj, limita în wați este aproximată prin profilul firmware "
-                "și plafoanele CPU/GPU. Instalează RyzenAdj pentru control exact."
+                "Without RyzenAdj, the watt limit is approximated through the firmware profile "
+                "and CPU/GPU ceilings. Install RyzenAdj for exact control."
             )
 
     # ------------------------------------------------------------------
@@ -1189,7 +1188,7 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         if self._loading or self._offline:
             return
         self._fan_dirty = True
-        self.fan_hint.set_label("Modificări neaplicate")
+        self.fan_hint.set_label("Unapplied changes")
         self._update_fan_sensitivity()
 
     def _update_fan_sensitivity(self) -> None:
@@ -1203,7 +1202,7 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
     def _update_fan_status(self, fan_data: dict[str, Any], caps: dict[str, Any]) -> None:
         if caps.get("fan_kind") != "ec":
             self.fan_status.set_label("Firmware (EC/BIOS)")
-            self.fan_temp.set_label("fără PWM/EC")
+            self.fan_temp.set_label("no PWM/EC")
             return
         current = fan_data.get("current") or {}
         parts = []
@@ -1211,7 +1210,7 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
             rpm = fan.get("rpm")
             if rpm is not None:
                 parts.append(f"{fan.get('name')} {rpm} RPM")
-        self.fan_status.set_label("EC · " + (" · ".join(parts) if parts else "fără citiri"))
+        self.fan_status.set_label("EC · " + (" · ".join(parts) if parts else "no readings"))
         temp = current.get("temp_c")
         self.fan_temp.set_label(f"{temp} °C" if temp is not None else "")
 
@@ -1222,7 +1221,7 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         self._fan_busy = True
         self.fan_apply.set_sensitive(False)
         self.fan_spinner.start()
-        self.fan_hint.set_label("Se aplică…")
+        self.fan_hint.set_label("Applying…")
         threading.Thread(target=self._fan_worker, args=(settings,), daemon=True).start()
 
     def _fan_worker(self, settings: FanSettings) -> None:
@@ -1253,10 +1252,10 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
                 response.get("fan") or {}, response.get("caps") or {}
             )
             warnings = result.get("warnings") or []
-            self.fan_hint.set_label(warnings[0] if warnings else "Aplicat.")
-            self._toast(warnings[0] if warnings else "Curba ventilatorului a fost aplicată.")
+            self.fan_hint.set_label(warnings[0] if warnings else "Applied.")
+            self._toast(warnings[0] if warnings else "Fan curve applied.")
         else:
-            message = (result.get("errors") or ["Aplicarea curbei a eșuat."])[0]
+            message = (result.get("errors") or ["Applying the fan curve failed."])[0]
             self.fan_hint.set_label(message)
             self._toast(message)
             self._update_fan_sensitivity()
@@ -1306,7 +1305,7 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
     def _set_dirty(self, dirty: bool) -> None:
         self._dirty = dirty
         if dirty:
-            self.result_label.set_label("Modificări neaplicate")
+            self.result_label.set_label("Unapplied changes")
             self.apply_button.set_sensitive(not self._busy and not self._offline)
         else:
             if not self._busy:
@@ -1325,7 +1324,7 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         self.apply_button.set_sensitive(False)
         self.reset_button.set_sensitive(False)
         self.spinner.start()
-        self.result_label.set_label("Se aplică…")
+        self.result_label.set_label("Applying…")
         threading.Thread(target=self._apply_worker, args=(settings,), daemon=True).start()
 
     def _apply_worker(self, settings: Settings) -> None:
@@ -1368,16 +1367,16 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
                 else "GPU auto"
             )
             message = (
-                f"Aplicat: {settings.watts} W · {settings.cpu_max_mhz} MHz CPU · "
+                f"Applied: {settings.watts} W · {settings.cpu_max_mhz} MHz CPU · "
                 f"{gpu_text} · {settings.platform_profile}"
             )
             if warnings:
-                message = "Aplicat cu avertismente: " + warnings[0]
+                message = "Applied with warnings: " + warnings[0]
             self._toast(message)
-            self.result_label.set_label(warnings[0] if warnings else "Aplicat.")
+            self.result_label.set_label(warnings[0] if warnings else "Applied.")
             self._force_poll()
         else:
-            text = errors[0] if errors else "Aplicarea a eșuat."
+            text = errors[0] if errors else "Apply failed."
             self.result_label.set_label(text)
             self._toast(text)
             self._set_dirty(True)
@@ -1403,7 +1402,7 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         self.apply_button.set_sensitive(False)
         self.reset_button.set_sensitive(False)
         self.spinner.start()
-        self.result_label.set_label("Se resetează…")
+        self.result_label.set_label("Resetting…")
 
         def worker() -> None:
             try:
@@ -1422,7 +1421,7 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
             except ClientError as exc:
                 GLib.idle_add(self._toast_async, str(exc))
                 return
-            GLib.idle_add(self._toast_async, "Hardware rescadat.")
+            GLib.idle_add(self._toast_async, "Hardware rescanned.")
             self._force_poll()
 
         threading.Thread(target=worker, daemon=True).start()
@@ -1447,7 +1446,7 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
                 f"[{symbols.get(check.get('status'), '?')}] {check.get('name')}: {check.get('detail')}"
                 for check in checks
             ]
-            body = "\n".join(lines) if lines else "Nicio verificare disponibilă."
+            body = "\n".join(lines) if lines else "No checks available."
         view = Gtk.TextView()
         view.set_editable(False)
         view.set_cursor_visible(False)
@@ -1463,8 +1462,8 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
         scrolled.set_min_content_height(340)
         scrolled.set_min_content_width(560)
         scrolled.set_child(view)
-        dialog = Adw.AlertDialog(heading="Diagnostic", body="")
-        dialog.add_response("close", "Închide")
+        dialog = Adw.AlertDialog(heading="Diagnostics", body="")
+        dialog.add_response("close", "Close")
         dialog.set_extra_child(scrolled)
         dialog.present(self)
         return False
@@ -1475,7 +1474,7 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
             application_icon=APP_ID,
             version=APP_VERSION,
             developer_name="Solitarium",
-            comments="Controlul puterii pentru mini-PC-uri cu AMD Ryzen AI Max (Strix Halo).",
+            comments="Power control for AMD Ryzen AI Max (Strix Halo) mini-PCs.",
             license_type=Gtk.License.MIT_X11,
         )
         dialog.present(self)
@@ -1502,7 +1501,7 @@ class GorgonHaloPowerWindow(Adw.ApplicationWindow):
             else:
                 GLib.idle_add(
                     self._toast_async,
-                    "Profilul va fi reaplicat la pornire." if active else "Reaplicarea la pornire este oprită.",
+                    "The profile will be reapplied at startup." if active else "Reapplying at startup is disabled.",
                 )
 
         threading.Thread(target=worker, daemon=True).start()
@@ -1576,7 +1575,7 @@ class GorgonHaloPowerApp(Adw.Application):
             self._capture_attempts += 1
             if self._capture_attempts < 20:
                 return True
-            print("screenshot: fereastra nu are dimensiuni", file=sys.stderr)
+            print("screenshot: window has no dimensions", file=sys.stderr)
             self.quit()
             return False
         paintable = Gtk.WidgetPaintable.new(target)
@@ -1612,11 +1611,11 @@ class GorgonHaloPowerApp(Adw.Application):
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="gorgonhalopower", description="Gorgon Halo Power GUI")
-    parser.add_argument("--socket", default=None, help="socket alternativ al daemonului")
+    parser.add_argument("--socket", default=None, help="alternative daemon socket")
     parser.add_argument("--screenshot", default=None, help=argparse.SUPPRESS)
     parser.add_argument("--screenshot-full", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--screenshot-scroll", type=float, default=-1.0, help=argparse.SUPPRESS)
-    parser.add_argument("--no-tray", action="store_true", help="nu porni iconița din bara de sus")
+    parser.add_argument("--no-tray", action="store_true", help="do not start the status-bar icon")
     parser.add_argument("--version", action="version", version=f"{APP_NAME} {APP_VERSION}")
     args, _ = parser.parse_known_args(argv)
     app = GorgonHaloPowerApp(

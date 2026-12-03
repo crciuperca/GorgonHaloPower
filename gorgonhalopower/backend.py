@@ -260,22 +260,22 @@ class PowerBackend:
         if not path or not os.access(path, os.X_OK):
             self._ryzenadj_path = None
             self.caps.ryzenadj = False
-            self.caps.ryzenadj_error = "RyzenAdj nu este instalat."
+            self.caps.ryzenadj_error = "RyzenAdj is not installed."
             return
         self._ryzenadj_path = path
         try:
             rc, out, err = self._run_ryzenadj(["--info"], read_only=True)
         except (OSError, subprocess.SubprocessError) as exc:
             self.caps.ryzenadj = False
-            self.caps.ryzenadj_error = f"RyzenAdj nu a putut fi executat: {exc}"
+            self.caps.ryzenadj_error = f"RyzenAdj could not be executed: {exc}"
             return
         info = self._parse_info(out)
         self._last_info = info
         if rc != 0 or "STAPM LIMIT" not in info:
             detail = (err or out).strip().splitlines()
-            detail_text = detail[-1] if detail else "fără detalii"
+            detail_text = detail[-1] if detail else "no details"
             self.caps.ryzenadj = False
-            self.caps.ryzenadj_error = f"RyzenAdj nu poate citi tabela SMU ({detail_text})."
+            self.caps.ryzenadj_error = f"RyzenAdj cannot read the SMU table ({detail_text})."
             return
         self.caps.ryzenadj = True
         self.caps.ryzenadj_error = None
@@ -532,11 +532,11 @@ class PowerBackend:
                 f"sys/bus/pci/devices/{self._npu_bdf}/power/runtime_status"
             )
             if not self.npu_bound():
-                sensors.npu_state = "oprit"
+                sensors.npu_state = "off"
             elif status:
                 sensors.npu_state = status
             else:
-                sensors.npu_state = "activ"
+                sensors.npu_state = "active"
 
         if self.caps.fan_kind == "ec":
             sensors.fan_rpms = [
@@ -586,14 +586,14 @@ class PowerBackend:
                 if self._try_write(
                     "sys/firmware/acpi/platform_profile",
                     profile,
-                    "profil firmware",
+                    "firmware profile",
                     warnings,
                     errors,
                     applied,
                 ):
                     self._discover_cpu()
         elif profile and self.caps.platform_profiles:
-            warnings.append(f"Profilul firmware „{profile}” nu este disponibil.")
+            warnings.append(f"Firmware profile “{profile}” is not available.")
 
         clean, normalize_warnings = settings.normalize(self.caps)
         warnings.extend(normalize_warnings)
@@ -625,7 +625,7 @@ class PowerBackend:
         applied: list[str],
     ) -> None:
         if not self._policies:
-            warnings.append("Nu am găsit interfețele cpufreq.")
+            warnings.append("cpufreq interfaces not found.")
             return
 
         if settings.cpu_governor:
@@ -645,7 +645,7 @@ class PowerBackend:
                     quiet=True,
                 )
             if ok:
-                applied.append(f"guvernator {settings.cpu_governor}")
+                applied.append(f"governor {settings.cpu_governor}")
 
         if settings.cpu_epp:
             for rel in self._policies:
@@ -671,7 +671,7 @@ class PowerBackend:
                 self._try_write(
                     "sys/devices/system/cpu/cpufreq/boost",
                     target,
-                    "boost CPU",
+                    "CPU boost",
                     warnings,
                     errors,
                     applied,
@@ -694,7 +694,7 @@ class PowerBackend:
             actual = self.current_cpu_max_mhz()
             if not self.dry_run and actual and abs(actual - settings.cpu_max_mhz) > 1:
                 warnings.append(
-                    f"CPU a raportat {actual} MHz în loc de {settings.cpu_max_mhz} MHz."
+                    f"CPU reported {actual} MHz instead of {settings.cpu_max_mhz} MHz."
                 )
             applied.append(f"CPU max {settings.cpu_max_mhz} MHz")
 
@@ -708,7 +708,7 @@ class PowerBackend:
     ) -> None:
         if not self._gpu_rel:
             if settings.gpu_cap:
-                warnings.append("Interfața GPU amdgpu nu a fost găsită.")
+                warnings.append("amdgpu GPU interface not found.")
             return
 
         dpm_rel = f"{self._gpu_rel}/power_dpm_force_performance_level"
@@ -725,7 +725,7 @@ class PowerBackend:
         if not self.caps.od_available:
             if settings.gpu_cap:
                 warnings.append(
-                    "Plafonarea SCLK nu este disponibilă; GPU folosește DPM automat."
+                    "SCLK capping is unavailable; the GPU uses automatic DPM."
                 )
             return
 
@@ -745,7 +745,7 @@ class PowerBackend:
         assert self._od_rel
         states, _ = self._parse_od(self.fs.read(self._od_rel) or "")
         if not states:
-            warnings.append("Tabela OD a GPU nu poate fi citită.")
+            warnings.append("The GPU OD table cannot be read.")
             return
         indexes = sorted(states)
         first, last = indexes[0], indexes[-1]
@@ -757,8 +757,8 @@ class PowerBackend:
             applied.append(f"SCLK {low}-{high} MHz")
         except OSError as exc:
             errors.append(
-                f"SCLK {low}-{high} MHz nu a putut fi aplicat ({exc}). "
-                "Verifică `amdgpu.ppfeaturemask` și suportul overdrive al BIOS-ului."
+                f"SCLK {low}-{high} MHz could not be applied ({exc}). "
+                "Check `amdgpu.ppfeaturemask` and the BIOS overdrive support."
             )
 
     def _reset_od(
@@ -770,9 +770,9 @@ class PowerBackend:
         assert self._od_rel
         try:
             self._write(self._od_rel, "r")
-            applied.append("OD resetat")
+            applied.append("OD reset")
         except OSError as exc:
-            warnings.append(f"Resetarea OD a eșuat: {exc}")
+            warnings.append(f"OD reset failed: {exc}")
 
     def _apply_npu(
         self,
@@ -789,16 +789,16 @@ class PowerBackend:
         target = "bind" if settings.npu_enabled else "unbind"
         rel = f"sys/bus/pci/drivers/amdxdna/{target}"
         if not self.fs.exists(rel):
-            warnings.append("Driverul NPU amdxdna nu este disponibil.")
+            warnings.append("NPU driver amdxdna is not available.")
             return
         try:
             self._write(rel, self._npu_bdf)
-            applied.append("NPU pornit" if settings.npu_enabled else "NPU oprit")
+            applied.append("NPU on" if settings.npu_enabled else "NPU off")
         except OSError as exc:
             # The NPU is optional; a busy driver must not block the CPU/GPU/SMU
             # part of the profile from being saved.
             warnings.append(
-                f"NPU nu a putut fi {'pornit' if settings.npu_enabled else 'oprit'}: {exc}"
+                f"NPU could not be {'on' if settings.npu_enabled else 'off'}: {exc}"
             )
 
     def _apply_smu(
@@ -830,12 +830,12 @@ class PowerBackend:
         try:
             rc, out, err = self._run_ryzenadj(args)
         except (OSError, subprocess.SubprocessError) as exc:
-            errors.append(f"RyzenAdj a eșuat: {exc}")
+            errors.append(f"RyzenAdj failed: {exc}")
             return
         if rc != 0:
             detail = (err or out).strip().splitlines()
             errors.append(
-                "RyzenAdj a refuzat limita de putere"
+                "RyzenAdj rejected the power limit"
                 + (f": {detail[-1]}" if detail else f" (cod {rc}).")
             )
             return
@@ -852,8 +852,8 @@ class PowerBackend:
                 self.caps.smu_watts = int(round(actual_w))
                 if abs(actual_w - settings.watts) > 2:
                     warnings.append(
-                        f"SMU a raportat {actual_w:.0f} W după aplicare "
-                        f"(ținta a fost {settings.watts} W)."
+                        f"SMU reported {actual_w:.0f} W after applying "
+                        f"(target was {settings.watts} W)."
                     )
 
     # ------------------------------------------------------------------
@@ -944,14 +944,14 @@ class PowerBackend:
             checks.append({"name": name, "status": status, "detail": detail})
 
         add(
-            "Sistem",
+            "System",
             "ok",
             f"{self.caps.machine} · kernel {self.caps.kernel}",
         )
         add(
-            "Mod execuție",
+            "Runtime mode",
             "warn" if self.dry_run else "ok",
-            "simulare (fără scrieri)" if self.dry_run else "daemon root",
+            "simulation (no writes)" if self.dry_run else "root daemon",
         )
 
         secure = _secure_boot()
@@ -959,20 +959,20 @@ class PowerBackend:
             "Secure Boot",
             "ok" if secure == "disabled" else "warn",
             {
-                "disabled": "dezactivat",
-                "enabled": "activ — RyzenAdj nu poate scrie în SMU",
-                "unknown": "nu am putut determina starea",
+                "disabled": "disabled",
+                "enabled": "enabled — RyzenAdj cannot write to the SMU",
+                "unknown": "could not determine state",
             }.get(secure, secure),
         )
 
-        lockdown = self.fs.read("sys/kernel/security/lockdown") or "necunoscut"
+        lockdown = self.fs.read("sys/kernel/security/lockdown") or "unknown"
         add("Kernel lockdown", "ok" if lockdown.startswith("[none]") else "warn", lockdown)
 
         devmem = self.fs.path("dev/mem")
         add(
             "/dev/mem",
             "ok" if devmem.exists() else "warn",
-            "prezent" if devmem.exists() else "absent — RyzenAdj are nevoie de acces MMIO",
+            "present" if devmem.exists() else "absent — RyzenAdj needs MMIO access",
         )
 
         cmdline = ""
@@ -983,7 +983,7 @@ class PowerBackend:
         add(
             "Kernel cmdline",
             "ok" if "iomem=relaxed" in cmdline else "warn",
-            "iomem=relaxed prezent" if "iomem=relaxed" in cmdline else "fără iomem=relaxed",
+            "iomem=relaxed present" if "iomem=relaxed" in cmdline else "no iomem=relaxed",
         )
 
         if self.caps.ryzenadj:
@@ -1000,9 +1000,9 @@ class PowerBackend:
             )
 
         add(
-            "Profil firmware",
+            "Firmware profile",
             "ok" if self.caps.platform_profiles else "warn",
-            ", ".join(self.caps.platform_profiles) or "ACPI platform_profile absent",
+            ", ".join(self.caps.platform_profiles) or "ACPI platform_profile not available",
         )
 
         cpu_ok = bool(self.caps.cpu_max_mhz)
@@ -1014,52 +1014,52 @@ class PowerBackend:
         )
 
         if self.caps.od_available and self.caps.od_overdrive:
-            gpu_detail = f"SCLK {self.caps.od_min_mhz}–{self.caps.od_max_mhz} MHz · overdrive activ"
+            gpu_detail = f"SCLK {self.caps.od_min_mhz}–{self.caps.od_max_mhz} MHz · overdrive active"
             gpu_status = "ok"
         elif self.caps.od_available:
             mask = self.fs.read("sys/module/amdgpu/parameters/ppfeaturemask") or "?"
             try:
                 hint = f"amdgpu.ppfeaturemask=0x{int(mask, 0) | 0x4000:x}"
             except ValueError:
-                hint = "amdgpu.ppfeaturemask=<masca curentă | 0x4000>"
+                hint = "amdgpu.ppfeaturemask=<current mask | 0x4000>"
             gpu_detail = (
-                f"SCLK {self.caps.od_min_mhz}–{self.caps.od_max_mhz} MHz, dar bitul 0x4000 "
-                f"este dezactivat; adaugă `{hint}` și repornește"
+                f"SCLK {self.caps.od_min_mhz}–{self.caps.od_max_mhz} MHz, but bit 0x4000 "
+                f"is disabled; add `{hint}` and reboot"
             )
             gpu_status = "warn"
         else:
-            gpu_detail = "indisponibil (ppfeaturemask / BIOS)"
+            gpu_detail = "unavailable (ppfeaturemask / BIOS)"
             gpu_status = "warn"
         add("GPU overdrive", gpu_status, gpu_detail)
 
         add(
             "NPU",
             "ok" if self.caps.npu else "warn",
-            f"{self.caps.npu_bdf} · {'pornit' if self.npu_bound() else 'oprit'}"
+            f"{self.caps.npu_bdf} · {'on' if self.npu_bound() else 'off'}"
             if self.caps.npu
-            else "amdxdna nu a fost găsit",
+            else "amdxdna not found",
         )
 
         if self.caps.fan_kind == "ec":
             add(
-                "Ventilatoare",
+                "Fans",
                 "ok",
-                f"{len(self.caps.fan_names)} ventilatoare EC "
+                f"{len(self.caps.fan_names)} EC fans "
                 f"({', '.join(self.caps.fan_names)})",
             )
         else:
             add(
-                "Ventilatoare",
+                "Fans",
                 "warn",
-                "controlate de firmware (EC/BIOS), fără interfață PWM/EC în kernel",
+                "controlled by firmware (EC/BIOS), no PWM/EC interface in the kernel",
             )
 
         add(
             "power-profiles-daemon",
             "warn" if self.caps.ppd_active else "ok",
-            "activ — poate rescrie profilul firmware"
+            "active — may rewrite the firmware profile"
             if self.caps.ppd_active
-            else "inactiv",
+            else "inactive",
         )
         return checks
 

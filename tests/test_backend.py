@@ -166,7 +166,7 @@ class BackendTests(unittest.TestCase):
         self.assertEqual(clean.gpu_max_mhz, 3000)
         self.assertEqual(clean.curve_optimizer, -30)
         self.assertEqual(clean.tctl_limit_c, 110)
-        self.assertTrue(any("Puterea" in warning for warning in result.warnings))
+        self.assertTrue(any("Power" in warning for warning in result.warnings))
 
     def test_curve_optimizer_reset_is_sent(self) -> None:
         backend = self.backend()

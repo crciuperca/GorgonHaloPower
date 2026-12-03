@@ -19,19 +19,19 @@ from .constants import (
 
 def _as_int(value: Any, name: str) -> int:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
-        raise ValueError(f"{name} trebuie să fie un număr întreg")
+        raise ValueError(f"{name} must be an integer")
     return int(value)
 
 
 def _as_bool(value: Any, name: str) -> bool:
     if not isinstance(value, bool):
-        raise ValueError(f"{name} trebuie să fie true sau false")
+        raise ValueError(f"{name} must be true or false")
     return value
 
 
 def _as_str(value: Any, name: str) -> str:
     if not isinstance(value, str):
-        raise ValueError(f"{name} trebuie să fie text")
+        raise ValueError(f"{name} must be a string")
     return value.strip()
 
 
@@ -74,10 +74,10 @@ class Settings:
     @classmethod
     def from_mapping(cls, data: Any) -> "Settings":
         if not isinstance(data, dict):
-            raise ValueError("setările trebuie să fie un obiect JSON")
+            raise ValueError("settings must be a JSON object")
         unknown = set(data) - set(cls.FIELDS)
         if unknown:
-            raise ValueError(f"câmpuri necunoscute: {', '.join(sorted(unknown))}")
+            raise ValueError(f"unknown fields: {', '.join(sorted(unknown))}")
         values: dict[str, Any] = {}
         if "watts" in data:
             values["watts"] = _as_int(data["watts"], "watts")
@@ -124,11 +124,11 @@ class Settings:
         warnings: list[str] = []
         watts = max(WATTS_MIN, min(WATTS_MAX, self.watts))
         if watts != self.watts:
-            warnings.append(f"Puterea a fost limitată la {watts} W.")
+            warnings.append(f"Power was limited to {watts} W.")
 
         profile = self.platform_profile
         if profile and caps.platform_profiles and profile not in caps.platform_profiles:
-            warnings.append(f"Profilul firmware „{profile}” nu este disponibil; folosesc balanced.")
+            warnings.append(f"Firmware profile “{profile}” is not available; using balanced.")
             profile = "balanced" if "balanced" in caps.platform_profiles else caps.platform_profiles[0]
         if profile and not caps.platform_profiles:
             profile = ""
@@ -140,25 +140,25 @@ class Settings:
             clamped = max(caps.cpu_min_mhz, min(caps.cpu_max_mhz, cpu_max))
             if clamped != cpu_max:
                 warnings.append(
-                    f"Frecvența CPU a fost limitată la {clamped} MHz (interval {caps.cpu_min_mhz}–{caps.cpu_max_mhz} MHz)."
+                    f"CPU frequency was limited to {clamped} MHz (range {caps.cpu_min_mhz}–{caps.cpu_max_mhz} MHz)."
                 )
             cpu_max = clamped
 
         epp = self.cpu_epp
         if caps.epp_options and epp not in caps.epp_options:
             fallback = "balance_power" if "balance_power" in caps.epp_options else caps.epp_options[0]
-            warnings.append(f"EPP „{epp}” nu este disponibil; folosesc {fallback}.")
+            warnings.append(f"EPP “{epp}” is not available; using {fallback}.")
             epp = fallback
 
         governor = self.cpu_governor
         if caps.governors and governor not in caps.governors:
             fallback = "powersave" if "powersave" in caps.governors else caps.governors[0]
-            warnings.append(f"Guvernatorul „{governor}” nu este disponibil; folosesc {fallback}.")
+            warnings.append(f"Governor “{governor}” is not available; using {fallback}.")
             governor = fallback
 
         gpu_dpm = self.gpu_dpm
         if gpu_dpm not in ("auto", "low", "high"):
-            warnings.append(f"Nivel DPM „{gpu_dpm}” invalid; folosesc auto.")
+            warnings.append(f"DPM level “{gpu_dpm}” is invalid; using auto.")
             gpu_dpm = "auto"
 
         gpu_min = self.gpu_min_mhz
@@ -173,27 +173,27 @@ class Settings:
                     f"SCLK maxim a fost limitat la {caps.od_max_mhz} MHz (plafonul overdrive)."
                 )
         elif self.gpu_cap:
-            warnings.append("Plafonarea SCLK nu este disponibilă pe acest GPU.")
+            warnings.append("SCLK capping is not available on this GPU.")
         if self.gpu_cap and caps.od_available and not caps.od_overdrive:
             warnings.append(
-                "Overdrive-ul GPU este blocat de `amdgpu.ppfeaturemask`; "
-                "plafonul SCLK nu poate fi scris până nu activezi bitul 0x4000."
+                "GPU overdrive is locked by `amdgpu.ppfeaturemask`; "
+                "the SCLK cap cannot be written until bit 0x4000 is enabled."
             )
 
         co = max(CO_MIN, min(CO_MAX, self.curve_optimizer))
         if co != self.curve_optimizer:
             warnings.append(f"Curve Optimizer limitat la {co}.")
         if co != 0 and not caps.ryzenadj:
-            warnings.append("Curve Optimizer necesită RyzenAdj, care nu este disponibil.")
+            warnings.append("Curve Optimizer requires RyzenAdj, which is not available.")
             co = 0
 
         tctl = max(TCTL_MIN, min(TCTL_MAX, self.tctl_limit_c))
         if tctl != self.tctl_limit_c:
-            warnings.append(f"Limita termică a fost limitată la {tctl} °C.")
+            warnings.append(f"Thermal limit was capped at {tctl} °C.")
         if not caps.ryzenadj:
             watts_warning = (
-                "RyzenAdj nu este disponibil: limita în wați este aproximată prin profilul "
-                "firmware și plafoanele CPU/GPU."
+                "RyzenAdj is not available: the watt limit is approximated through the "
+                "firmware profile and CPU/GPU ceilings."
             )
             warnings.append(watts_warning)
 
@@ -231,17 +231,17 @@ class FanSettings:
     @classmethod
     def from_mapping(cls, data: Any) -> "FanSettings":
         if not isinstance(data, dict):
-            raise ValueError("setările ventilatorului trebuie să fie un obiect JSON")
+            raise ValueError("fan settings must be a JSON object")
         unknown = set(data) - set(cls.FIELDS)
         if unknown:
-            raise ValueError(f"câmpuri necunoscute: {', '.join(sorted(unknown))}")
+            raise ValueError(f"unknown fields: {', '.join(sorted(unknown))}")
         values: dict[str, Any] = {}
         if "mode" in data:
             values["mode"] = _as_str(data["mode"], "mode")
         if "points" in data:
             raw = data["points"]
             if not isinstance(raw, (list, tuple)) or len(raw) != 5:
-                raise ValueError("points trebuie să fie o listă de 5 temperaturi")
+                raise ValueError("points must be a list of 5 temperatures")
             values["points"] = [_as_int(item, "points") for item in raw]
         if "level" in data:
             values["level"] = _as_int(data["level"], "level")
@@ -254,23 +254,23 @@ class FanSettings:
         warnings: list[str] = []
         mode = self.mode
         if mode not in ("none", "auto", "curve", "fixed"):
-            warnings.append(f"Mod ventilator „{mode}” invalid; folosesc none.")
+            warnings.append(f"Invalid fan mode “{mode}”; using none.")
             mode = "none"
         if caps.fan_kind != "ec" and mode != "none":
             warnings.append(
-                "Controlul ventilatoarelor nu este expus de kernel; "
-                "rămâne modul firmware (BIOS/EC)."
+                "Fan control is not exposed by the kernel; "
+                "the firmware mode (BIOS/EC) remains."
             )
             mode = "none"
         points = [max(20, min(100, value)) for value in self.points]
         if points != self.points:
-            warnings.append("Pragurile de temperatură au fost limitate la 20–100 °C.")
+            warnings.append("Temperature thresholds were limited to 20–100 °C.")
         if points != sorted(points):
-            warnings.append("Pragurile de temperatură au fost sortate crescător.")
+            warnings.append("Temperature thresholds were sorted ascending.")
             points = sorted(points)
         level = max(0, min(5, self.level))
         if level != self.level:
-            warnings.append("Nivelul fix a fost limitat la 0–5.")
+            warnings.append("Fixed level was limited to 0–5.")
         return FanSettings(mode=mode, points=points, level=level), warnings
 
 
@@ -369,7 +369,7 @@ def preset(name: str, caps: Capabilities | None = None) -> Settings:
     """Return one of the five built-in scenarios, normalised when possible."""
 
     if name not in PRESETS:
-        raise ValueError(f"preset necunoscut: {name}")
+        raise ValueError(f"unknown preset: {name}")
     raw = copy.deepcopy(PRESETS[name])
     auto_cpu = int(raw.get("cpu_max_mhz") or 0) <= 0
     settings = Settings.from_mapping(raw)

@@ -3,18 +3,18 @@
 set -euo pipefail
 
 if [[ ${EUID:-$(id -u)} -ne 0 ]]; then
-    echo "rulează ca root: sudo $0" >&2
+    echo "run as root: sudo $0" >&2
     exit 1
 fi
 
 if command -v ryzenadj >/dev/null 2>&1; then
-    echo "RyzenAdj este deja instalat: $(command -v ryzenadj)"
+    echo "RyzenAdj is already installed: $(command -v ryzenadj)"
     exit 0
 fi
 
-echo "Instalez dependențele de build (git, cmake, gcc, libpci)..."
+echo "Installing build dependencies (git, cmake, gcc, libpci)..."
 if ! apt-get install -y --no-install-recommends git cmake build-essential pkg-config libpci-dev; then
-    echo "Reîmprospătez lista de pachete și reîncerc..."
+    echo "Refreshing the package list and retrying..."
     apt-get update
     apt-get install -y --no-install-recommends git cmake build-essential pkg-config libpci-dev
 fi
@@ -30,4 +30,4 @@ cmake -S "$tmpdir/RyzenAdj" -B "$tmpdir/RyzenAdj/build" -DCMAKE_BUILD_TYPE=Relea
 cmake --build "$tmpdir/RyzenAdj/build" --parallel "$(nproc)"
 
 install -m 0755 "$tmpdir/RyzenAdj/build/ryzenadj" /usr/local/bin/ryzenadj
-echo "RyzenAdj instalat în /usr/local/bin/ryzenadj"
+echo "RyzenAdj installed to /usr/local/bin/ryzenadj"

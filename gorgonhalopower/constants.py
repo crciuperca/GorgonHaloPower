@@ -5,7 +5,7 @@ from __future__ import annotations
 APP_ID = "ro.solitarium.GorgonHaloPower"
 APP_NAME = "Gorgon Halo Power"
 APP_VERSION = "1.2.0"
-APP_SUMMARY = "Controlul puterii pentru AMD Ryzen AI Max (Strix Halo)"
+APP_SUMMARY = "Power control for AMD Ryzen AI Max (Strix Halo)"
 
 DEFAULT_SOCKET = "/run/gorgonhalopower/control.sock"
 DEFAULT_STATE_DIR = "/var/lib/gorgonhalopower"

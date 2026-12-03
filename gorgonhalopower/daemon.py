@@ -118,7 +118,7 @@ class PowerDaemon:
             try:
                 self.settings = Settings.from_mapping(saved)
             except ValueError:
-                LOG.warning("Starea salvată este invalidă; pornesc de la hardware.")
+                LOG.warning("Saved state is invalid; starting from hardware.")
                 self.settings = self.backend.read_settings()
         else:
             self.settings = self.backend.read_settings()
@@ -128,7 +128,7 @@ class PowerDaemon:
             try:
                 self.fan = FanSettings.from_mapping(saved_fan)
             except ValueError:
-                LOG.warning("Starea ventilatorului este invalidă; citesc hardware-ul.")
+                LOG.warning("Saved fan state is invalid; reading hardware.")
                 self.fan = self.backend.read_fan_settings()
         else:
             self.fan = self.backend.read_fan_settings()
@@ -151,7 +151,7 @@ class PowerDaemon:
             try:
                 self.store.save()
             except OSError:
-                LOG.warning("Nu pot salva starea inițială; continui fără persistență.")
+                LOG.warning("Cannot save initial state; continuing without persistence.")
         self.factory = factory
 
         saved_autostart = state.get("autostart")
@@ -170,7 +170,7 @@ class PowerDaemon:
             self._timer = threading.Timer(self.settle, self._startup_apply)
             self._timer.daemon = True
             self._timer.start()
-            LOG.info("Voi reaplica profilul salvat în %.0f s.", self.settle)
+            LOG.info("Reapplying the saved profile in %.0f s.", self.settle)
 
     # ------------------------------------------------------------------
     # lifecycle
@@ -198,7 +198,7 @@ class PowerDaemon:
                 os.chown(self.socket_path, 0, self._allowed_gid)
             except OSError:
                 pass
-        LOG.info("%s %s ascultă pe %s", APP_NAME, APP_VERSION, self.socket_path)
+        LOG.info("%s %s listening on %s", APP_NAME, APP_VERSION, self.socket_path)
         try:
             server.serve_forever(poll_interval=0.25)
         finally:
@@ -216,15 +216,15 @@ class PowerDaemon:
 
     def _startup_apply(self) -> None:
         try:
-            LOG.info("Reaplic profilul salvat la pornire.")
+            LOG.info("Reapplying the saved profile at startup.")
             with self.lock:
                 result = self.apply(self.settings, source="boot")
                 if self.fan.mode != "none":
                     self.apply_fan(self.fan, source="boot")
             if not result.ok:
-                LOG.warning("Aplicarea de la pornire a raportat erori: %s", result.errors)
+                LOG.warning("Startup apply reported errors: %s", result.errors)
         except Exception:  # pragma: no cover - defensive
-            LOG.exception("Aplicarea profilului de la pornire a eșuat.")
+            LOG.exception("Startup profile apply failed.")
 
     # ------------------------------------------------------------------
     # authorization
@@ -247,10 +247,10 @@ class PowerDaemon:
     # ------------------------------------------------------------------
     def handle(self, request: Any) -> dict[str, Any]:
         if not isinstance(request, dict):
-            raise ValueError("cerere invalidă")
+            raise ValueError("invalid request")
         cmd = request.get("cmd")
         if not isinstance(cmd, str):
-            raise ValueError("lipsește comanda")
+            raise ValueError("missing command")
         if cmd == "ping":
             return {"ok": True, "version": APP_VERSION, "dry_run": self.backend.dry_run}
         if cmd == "status":
@@ -258,7 +258,7 @@ class PowerDaemon:
                 return self.status()
         if cmd == "apply":
             if "settings" not in request:
-                raise ValueError("lipsește obiectul settings")
+                raise ValueError("missing settings object")
             settings = Settings.from_mapping(request["settings"])
             with self.lock:
                 result = self.apply(settings, source="manual")
@@ -268,7 +268,7 @@ class PowerDaemon:
             return status
         if cmd == "apply_fan":
             if "fan" not in request:
-                raise ValueError("lipsește obiectul fan")
+                raise ValueError("missing fan object")
             fan = FanSettings.from_mapping(request["fan"])
             with self.lock:
                 result = self.apply_fan(fan, source="manual")
@@ -279,7 +279,7 @@ class PowerDaemon:
         if cmd == "set_autostart":
             value = request.get("value")
             if not isinstance(value, bool):
-                raise ValueError("value trebuie să fie true sau false")
+                raise ValueError("value must be true or false")
             with self.lock:
                 self.autostart = value
                 self.settings.autostart = value
@@ -311,7 +311,7 @@ class PowerDaemon:
                     for name in ("remote", "eco", "balanced", "local", "max")
                 },
             }
-        raise ValueError(f"comandă necunoscută: {cmd}")
+        raise ValueError(f"unknown command: {cmd}")
 
     def status(self) -> dict[str, Any]:
         # power-profiles-daemon (or the BIOS) may change the ACPI profile
@@ -370,7 +370,7 @@ class PowerDaemon:
                 # the response but keep the last known-good state on disk.
                 self.settings = result.settings
         LOG.info(
-            "Aplicare (%s): ok=%s applied=%s warnings=%s errors=%s",
+            "Apply (%s): ok=%s applied=%s warnings=%s errors=%s",
             source,
             result.ok,
             result.applied,
@@ -404,7 +404,7 @@ class PowerDaemon:
             else:
                 self.fan = result.settings
         LOG.info(
-            "Ventilatoare (%s): ok=%s applied=%s warnings=%s errors=%s",
+            "Fans (%s): ok=%s applied=%s warnings=%s errors=%s",
             source,
             result.ok,
             result.applied,
@@ -420,7 +420,7 @@ class PowerDaemon:
             try:
                 self.store.save()
             except OSError:
-                LOG.warning("Nu pot salva BDF-ul NPU.")
+                LOG.warning("Cannot save the NPU BDF.")
 
     def _persist(self) -> None:
         self.store.data.update(
@@ -436,7 +436,7 @@ class PowerDaemon:
         try:
             self.store.save()
         except OSError:
-            LOG.exception("Nu am putut salva starea.")
+            LOG.exception("Could not save state.")
 
 
 class _UnixServer(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
@@ -454,7 +454,7 @@ class _Handler(socketserver.StreamRequestHandler):
         daemon: PowerDaemon = self.server.daemon_ref  # type: ignore[attr-defined]
         peer = _peer_credentials(self.request)
         if peer is None or not daemon.authorized(*peer):
-            self._reply({"ok": False, "error": "acces neautorizat"})
+            self._reply({"ok": False, "error": "access denied"})
             return
         self.request.settimeout(15)
         try:
@@ -469,8 +469,8 @@ class _Handler(socketserver.StreamRequestHandler):
         except ValueError as exc:
             response = {"ok": False, "error": str(exc)}
         except Exception as exc:  # pragma: no cover - defensive
-            LOG.exception("Cerere eșuată")
-            response = {"ok": False, "error": f"eroare internă: {exc}"}
+            LOG.exception("Request failed")
+            response = {"ok": False, "error": f"internal error: {exc}"}
         self._reply(response)
 
     def _reply(self, payload: dict[str, Any]) -> None:
@@ -531,11 +531,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--state-dir", default=os.environ.get("GORGONHALOPOWER_STATE_DIR", DEFAULT_STATE_DIR))
     parser.add_argument("--sysfs-root", default="/", help=argparse.SUPPRESS)
     parser.add_argument("--ryzenadj", default=os.environ.get("GORGONHALOPOWER_RYZENADJ", "ryzenadj"))
-    parser.add_argument("--dry-run", action="store_true", help="nu scrie în sysfs sau SMU")
+    parser.add_argument("--dry-run", action="store_true", help="do not write to sysfs or the SMU")
     parser.add_argument(
         "--no-startup-apply",
         action="store_true",
-        help="nu reaplica profilul salvat la pornire",
+        help="do not reapply the saved profile at startup",
     )
     parser.add_argument("--settle", type=float, default=8.0, help=argparse.SUPPRESS)
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -567,7 +567,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         daemon.serve_forever()
     except OSError as exc:
-        LOG.error("Nu pot porni serverul: %s", exc)
+        LOG.error("Cannot start the server: %s", exc)
         return 1
     return 0
 

@@ -30,21 +30,21 @@ def cmd_status(client: Client, args: argparse.Namespace) -> int:
     current = data["current"]
     settings = data["settings"]
     print(f"{APP_NAME} {data.get('version', APP_VERSION)} — {caps.get('machine', '')}")
-    print(f"  daemon:      {'simulare' if data.get('dry_run') else 'activ'}")
-    print(f"  RyzenAdj:    {'da' if caps.get('ryzenadj') else 'nu'} ({caps.get('ryzenadj_error') or 'ok'})")
-    print(f"  firmware:    {current.get('platform_profile') or '—'} (disponibil: {', '.join(caps.get('platform_profiles') or []) or '—'})")
-    print(f"  pachet:      {_fmt_w(sensors.get('package_w'))}   CPU {_fmt_temp(sensors.get('cpu_temp_c'))}   GPU {_fmt_temp(sensors.get('gpu_temp_c'))}")
+    print(f"  daemon:      {'simulation' if data.get('dry_run') else 'active'}")
+    print(f"  RyzenAdj:    {'yes' if caps.get('ryzenadj') else 'no'} ({caps.get('ryzenadj_error') or 'ok'})")
+    print(f"  firmware:    {current.get('platform_profile') or '—'} (available: {', '.join(caps.get('platform_profiles') or []) or '—'})")
+    print(f"  package:     {_fmt_w(sensors.get('package_w'))}   CPU {_fmt_temp(sensors.get('cpu_temp_c'))}   GPU {_fmt_temp(sensors.get('gpu_temp_c'))}")
     print(f"  CPU:         {sensors.get('cpu_avg_mhz') or '—'} MHz / max {current.get('cpu_max_mhz') or '—'} MHz   EPP {current.get('cpu_epp') or '—'}")
     od_note = ""
     if caps.get("od_available") and not caps.get("od_overdrive"):
-        od_note = "  (SCLK cap blocat: lipsește bitul 0x4000 din ppfeaturemask)"
+        od_note = "  (SCLK cap locked: ppfeaturemask is missing bit 0x4000)"
     print(
         f"  GPU:         {sensors.get('gpu_sclk_mhz') or '—'} MHz   "
         f"DPM {current.get('gpu_dpm') or '—'}   OD {current.get('gpu_od') or '—'}{od_note}"
     )
     print(f"  NPU:         {sensors.get('npu_state')}   RAM {sensors.get('ram_used_gib')}/{sensors.get('ram_total_gib')} GiB")
-    print(f"  țintă:       {settings.get('watts')} W   Tctl {settings.get('tctl_limit_c')} °C   CO {settings.get('curve_optimizer')}")
-    print(f"  autostart:   {'da' if data['state'].get('autostart') else 'nu'}   ultima aplicare: {data['state'].get('last_applied') or '—'}")
+    print(f"  target:      {settings.get('watts')} W   Tctl {settings.get('tctl_limit_c')} °C   CO {settings.get('curve_optimizer')}")
+    print(f"  autostart:   {'yes' if data['state'].get('autostart') else 'no'}   last applied: {data['state'].get('last_applied') or '—'}")
     return 0
 
 
@@ -88,7 +88,7 @@ def cmd_apply(client: Client, args: argparse.Namespace) -> int:
 def cmd_preset(client: Client, args: argparse.Namespace) -> int:
     presets = client.presets()
     if args.name not in presets:
-        print(f"preset necunoscut: {args.name}", file=sys.stderr)
+        print(f"unknown preset: {args.name}", file=sys.stderr)
         return 2
     settings = presets[args.name]
     response = client.apply(settings)
@@ -104,13 +104,13 @@ def cmd_reset(client: Client, args: argparse.Namespace) -> int:
 
 def cmd_autostart(client: Client, args: argparse.Namespace) -> int:
     client.set_autostart(args.value)
-    print(f"Autostart: {'pornit' if args.value else 'oprit'}")
+    print(f"Autostart: {'on' if args.value else 'off'}")
     return 0
 
 
 def cmd_refresh(client: Client, args: argparse.Namespace) -> int:
     client.refresh()
-    print("Capabilități reîmprospătate.")
+    print("Capabilities refreshed.")
     return 0
 
 
@@ -122,26 +122,26 @@ def cmd_fan(client: Client, args: argparse.Namespace) -> int:
         caps = data.get("caps") or {}
         current = fan_data.get("current") or {}
         if caps.get("fan_kind") != "ec":
-            print("Ventilatoare: controlate de firmware (EC/BIOS), fără interfață Linux.")
+            print("Fans: controlled by firmware (EC/BIOS), no Linux interface.")
             return 0
-        print(f"Mod: {settings.mode}   praguri: {','.join(map(str, settings.points))} °C   nivel fix: {settings.level}")
+        print(f"Mode: {settings.mode}   thresholds: {','.join(map(str, settings.points))} °C   fixed level: {settings.level}")
         for fan in current.get("fans") or []:
             print(
-                f"  {fan.get('name')}: {fan.get('rpm')} RPM   mod {fan.get('mode')}   "
+                f"  {fan.get('name')}: {fan.get('rpm')} RPM   mode {fan.get('mode')}   "
                 f"rampup {','.join(map(str, fan.get('rampup') or []))}"
             )
         if current.get("temp_c") is not None:
-            print(f"  temperatură EC: {current['temp_c']} °C")
+            print(f"  EC temperature: {current['temp_c']} °C")
         return 0
 
     if args.points is not None:
         try:
             points = [int(token) for token in args.points.replace(" ", "").split(",")]
         except ValueError:
-            print("--points trebuie să fie 5 numere separate prin virgulă", file=sys.stderr)
+            print("--points must be 5 comma-separated numbers", file=sys.stderr)
             return 2
         if len(points) != 5:
-            print("--points trebuie să conțină exact 5 temperaturi", file=sys.stderr)
+            print("--points must contain exactly 5 temperatures", file=sys.stderr)
             return 2
         settings.points = points
     if args.mode is not None:
@@ -155,10 +155,10 @@ def cmd_fan(client: Client, args: argparse.Namespace) -> int:
     for error in result.get("errors") or []:
         print(f"✗ {error}", file=sys.stderr)
     if result.get("dry_run"):
-        print("(simulare: nu s-a scris nimic)")
+        print("(simulation: nothing was written)")
     if result.get("ok"):
         settings = FanSettings.from_mapping(result.get("settings") or {})
-        print(f"Ventilatoare: {settings.mode} · {','.join(map(str, settings.points))} °C · nivel {settings.level}")
+        print(f"Fans: {settings.mode} · {','.join(map(str, settings.points))} °C · level {settings.level}")
     return 0 if result.get("ok") else 1
 
 
@@ -174,7 +174,7 @@ def cmd_doctor(client: Client, args: argparse.Namespace) -> int:
 def _print_result(response: dict[str, Any]) -> None:
     result = response.get("result") or {}
     if result.get("dry_run"):
-        print("(simulare: nu s-a scris nimic)")
+        print("(simulation: nothing was written)")
     for warning in result.get("warnings") or []:
         print(f"! {warning}")
     for error in result.get("errors") or []:
@@ -187,22 +187,22 @@ def _print_result(response: dict[str, Any]) -> None:
             else "auto"
         )
         print(
-            f"Aplicat: {settings.get('watts')} W · CPU {settings.get('cpu_max_mhz')} MHz · "
+            f"Applied: {settings.get('watts')} W · CPU {settings.get('cpu_max_mhz')} MHz · "
             f"GPU {gpu_text} · {settings.get('platform_profile')}"
         )
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="gorgonhalopowerctl", description="Control Gorgon Halo Power din terminal")
-    parser.add_argument("--socket", default=None, help="socket alternativ")
-    parser.add_argument("--json", action="store_true", help="ieșire JSON (status)")
+    parser = argparse.ArgumentParser(prog="gorgonhalopowerctl", description="Control Gorgon Halo Power from the terminal")
+    parser.add_argument("--socket", default=None, help="alternative socket")
+    parser.add_argument("--json", action="store_true", help="JSON output (status)")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    status = sub.add_parser("status", help="starea curentă")
+    status = sub.add_parser("status", help="current status")
     status.add_argument("--json", action="store_true", default=argparse.SUPPRESS)
     status.set_defaults(func=cmd_status)
 
-    apply = sub.add_parser("apply", help="aplică setări")
+    apply = sub.add_parser("apply", help="apply settings")
     apply.add_argument("--watts", type=int)
     apply.add_argument("--cpu-max", type=int, dest="cpu_max", help="MHz")
     apply.add_argument("--boost", action=argparse.BooleanOptionalAction, default=None)
@@ -218,27 +218,27 @@ def build_parser() -> argparse.ArgumentParser:
     apply.add_argument("--tctl", type=int)
     apply.set_defaults(func=cmd_apply)
 
-    preset = sub.add_parser("preset", help="aplică un scenariu")
+    preset = sub.add_parser("preset", help="apply a preset")
     preset.add_argument("name", choices=("remote", "eco", "balanced", "local", "max"))
     preset.set_defaults(func=cmd_preset)
 
-    reset = sub.add_parser("reset", help="revino la setările de bază")
+    reset = sub.add_parser("reset", help="reset to defaults")
     reset.set_defaults(func=cmd_reset)
 
-    autostart = sub.add_parser("autostart", help="pornește/oprește reaplicarea la boot")
+    autostart = sub.add_parser("autostart", help="enable/disable reapply at boot")
     autostart.add_argument("value", type=_bool_arg)
     autostart.set_defaults(func=cmd_autostart)
 
-    refresh = sub.add_parser("refresh", help="rescanează hardware-ul")
+    refresh = sub.add_parser("refresh", help="rescan hardware")
     refresh.set_defaults(func=cmd_refresh)
 
-    fan = sub.add_parser("fan", help="stare și curbă ventilatoare")
+    fan = sub.add_parser("fan", help="fan status and curve")
     fan.add_argument("--mode", choices=("none", "auto", "curve", "fixed"))
-    fan.add_argument("--points", help="5 praguri de temperatură, separate prin virgulă")
-    fan.add_argument("--level", type=int, help="nivel fix 0–5")
+    fan.add_argument("--points", help="5 comma-separated temperature thresholds")
+    fan.add_argument("--level", type=int, help="fixed level 0–5")
     fan.set_defaults(func=cmd_fan)
 
-    doctor = sub.add_parser("doctor", help="verificări de mediu")
+    doctor = sub.add_parser("doctor", help="environment checks")
     doctor.set_defaults(func=cmd_doctor)
     return parser
 
@@ -248,7 +248,7 @@ def _bool_arg(value: str) -> bool:
     try:
         return mapping[value.lower()]
     except KeyError as exc:
-        raise argparse.ArgumentTypeError("folosește on/off") from exc
+        raise argparse.ArgumentTypeError("use on/off") from exc
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -258,7 +258,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return int(args.func(client, args))
     except ClientError as exc:
-        print(f"Eroare: {exc}", file=sys.stderr)
+        print(f"Error: {exc}", file=sys.stderr)
         return 1
 
 

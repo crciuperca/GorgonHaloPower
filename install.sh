@@ -16,18 +16,18 @@ for arg in "$@"; do
         --no-ryzenadj) WITH_RYZENADJ=0 ;;
         -h|--help)
             cat <<'EOF'
-Utilizare: sudo ./install.sh [opțiuni]
-  --with-ryzenadj   compilează și instalează RyzenAdj (recomandat)
-  --no-ryzenadj     sari peste instalarea RyzenAdj
+Usage: sudo ./install.sh [options]
+  --with-ryzenadj   build and install RyzenAdj (recommended)
+  --no-ryzenadj     skip RyzenAdj installation
 EOF
             exit 0
             ;;
-        *) echo "opțiune necunoscută: $arg" >&2; exit 2 ;;
+        *) echo "unknown option: $arg" >&2; exit 2 ;;
     esac
 done
 
 if [[ ${EUID:-$(id -u)} -ne 0 ]]; then
-    echo "Rulează installerul cu sudo: sudo ./install.sh" >&2
+    echo "Run the installer with sudo: sudo ./install.sh" >&2
     exit 1
 fi
 
@@ -38,22 +38,22 @@ if [[ -z "$TARGET_USER" || "$TARGET_USER" == "root" ]]; then
     fi
 fi
 if [[ -z "$TARGET_USER" || "$TARGET_USER" == "root" ]]; then
-    echo "Nu pot determina utilizatorul desktop. Rulează cu sudo, din contul tău." >&2
+    echo "Could not determine the desktop user. Run with sudo from your own account." >&2
     exit 1
 fi
 TARGET_UID="$(id -u "$TARGET_USER")"
 
-echo "Instalez Gorgon Halo Power pentru utilizatorul $TARGET_USER (uid $TARGET_UID)."
+echo "Installing Gorgon Halo Power for user $TARGET_USER (uid $TARGET_UID)."
 
 if ! python3 -c "import gi; gi.require_version('Gtk','4.0'); gi.require_version('Adw','1'); from gi.repository import Gtk, Adw" >/dev/null 2>&1; then
-    echo "Lipsește PyGObject/GTK4/libadwaita. Instalez dependențele..." >&2
+    echo "PyGObject/GTK4/libadwaita is missing. Installing dependencies..." >&2
     apt-get install -y python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 || {
         apt-get update
         apt-get install -y python3-gi gir1.2-gtk-4.0 gir1.2-adw-1
     }
 fi
 if ! python3 -c "import gi; gi.require_version('Gtk','3.0'); gi.require_version('AyatanaAppIndicator3','0.1'); from gi.repository import Gtk, AyatanaAppIndicator3" >/dev/null 2>&1; then
-    echo "Lipsește suportul pentru iconița din bara de sus. Instalez dependențele..." >&2
+    echo "Status-bar icon support is missing. Installing dependencies..." >&2
     apt-get install -y python3-gi gir1.2-gtk-3.0 gir1.2-ayatanaappindicator3-0.1 || {
         apt-get update
         apt-get install -y python3-gi gir1.2-gtk-3.0 gir1.2-ayatanaappindicator3-0.1
@@ -112,7 +112,7 @@ if [[ -n "$TARGET_HOME" && -d "$TARGET_HOME" ]]; then
         || ! install -m 0644 -o "$TARGET_USER" -g "$TARGET_GROUP" \
             "$SCRIPT_DIR/data/ro.solitarium.GorgonHaloPower.autostart.desktop" \
             "$TARGET_HOME/.config/autostart/ro.solitarium.GorgonHaloPower.desktop"; then
-        echo "Nu am putut instala autostart-ul pentru tray; îl poți porni manual cu gorgonhalopower." >&2
+        echo "Could not install the tray autostart; you can start it manually with gorgonhalopower." >&2
     fi
 fi
 
@@ -132,13 +132,13 @@ if [[ -z "$WITH_RYZENADJ" ]]; then
 fi
 if [[ "$WITH_RYZENADJ" == "1" ]]; then
     if command -v ryzenadj >/dev/null 2>&1; then
-        echo "RyzenAdj există deja: $(command -v ryzenadj)"
+        echo "RyzenAdj already exists: $(command -v ryzenadj)"
     else
         echo
-        echo "RyzenAdj nu este instalat. Îl compilez din sursă (necesită rețea și apt)."
+        echo "RyzenAdj is not installed. Building it from source (requires network and apt)."
         bash "$SCRIPT_DIR/scripts/build-ryzenadj.sh" || {
-            echo "Build-ul RyzenAdj a eșuat. Gorgon Halo Power va funcționa în mod aproximativ." >&2
-            echo "Poți reîncerca manual: sudo $SCRIPT_DIR/scripts/build-ryzenadj.sh" >&2
+            echo "RyzenAdj build failed. Gorgon Halo Power will run in approximate mode." >&2
+            echo "You can retry manually: sudo $SCRIPT_DIR/scripts/build-ryzenadj.sh" >&2
         }
     fi
 fi
@@ -146,24 +146,24 @@ fi
 systemctl daemon-reload
 systemctl enable gorgonhalopowerd
 if ! systemctl restart gorgonhalopowerd; then
-    echo "Serviciul gorgonhalopowerd nu a pornit. Detalii:" >&2
+    echo "The gorgonhalopowerd service did not start. Details:" >&2
     systemctl status --no-pager gorgonhalopowerd >&2 || true
     journalctl -u gorgonhalopowerd -n 20 --no-pager >&2 || true
 fi
 sleep 1
 
 echo
-echo "Gorgon Halo Power instalat."
-echo "  GUI:    gorgonhalopower  (sau din meniul de aplicații)"
+echo "Gorgon Halo Power installed."
+echo "  GUI:    gorgonhalopower  (or from the applications menu)"
 echo "  CLI:    gorgonhalopowerctl status"
 echo "  Doctor: gorgonhalopowerctl doctor"
-echo "  Tray:   gorgonhalopower-tray  (pornește automat la următorul login)"
+echo "  Tray:   gorgonhalopower-tray  (starts automatically at next login)"
 echo "  Alias:  gorgon-halo-power, gorgon-halo-powerctl"
 echo
-echo "Pentru iconița din bara de sus acum, rulează o dată: gorgonhalopower"
+echo "For the status-bar icon now, run once: gorgonhalopower"
 echo
-echo "Notă: controlul exact în wați (RyzenAdj) cere Secure Boot dezactivat."
+echo "Note: exact watt control (RyzenAdj) requires Secure Boot to be disabled."
 if ! grep -q 'iomem=relaxed' /proc/cmdline; then
-    echo "Dacă doctor raportează erori de acces MMIO, adaugă 'iomem=relaxed' în"
-    echo "/etc/default/grub (GRUB_CMDLINE_LINUX_DEFAULT), rulează update-grub și repornește."
+    echo "If doctor reports MMIO access errors, add 'iomem=relaxed' to"
+    echo "/etc/default/grub (GRUB_CMDLINE_LINUX_DEFAULT), run update-grub and reboot."
 fi

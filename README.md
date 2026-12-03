@@ -1,96 +1,98 @@
 # Gorgon Halo Power
 
-Configure power consumption of AI Box.
+Configure power consumption of an AI Box.
 
-Controlul puterii pentru mini-PC-uri cu **AMD Ryzen AI Max (Strix Halo)** pe Linux.
-Un slider mare pentru consum, cinci scenarii pregătite și reglaje fine pentru CPU,
-GPU și NPU — fără să editezi sysfs de mână.
+A Linux power manager for mini-PCs with **AMD Ryzen AI Max (Strix Halo)**.
+One big slider for the whole package, five ready-made scenarios and fine
+tuning for CPU, GPU, NPU and fans — without editing sysfs by hand.
 
-![Interfața Gorgon Halo Power](docs/preview.png)
+![Gorgon Halo Power](docs/preview.png)
 
-Testat pe **GMKtec EVO-X5 Pro** cu **AMD Ryzen AI Max+ PRO 495**, Radeon 8065S,
-192 GB RAM, Ubuntu 26.04 și kernel 7.0. Aplicația detectează hardware-ul la runtime,
-deci merge pe orice sistem Strix Halo cu kernel recent.
+Built and tested on a **GMKtec EVO-X5 Pro** with **AMD Ryzen AI Max+ PRO 495**,
+Radeon 8065S, 192 GB RAM, Ubuntu 26.04 and kernel 7.0. The app detects the
+hardware at runtime, so it should work on any recent Strix Halo system.
 
-Interfața, detectarea hardware și logica de aplicare au fost rulate pe această
-mașină în modul simulare (fără scrieri privilegiate); scrierile reale în
-sysfs/SMU se activează după `sudo ./install.sh`.
+The UI, hardware detection and apply logic were exercised on this machine in
+simulation mode (no privileged writes); real sysfs/SMU writes are enabled after
+`sudo ./install.sh`.
 
-## Ce face
+## Features
 
-- **Slider de putere 15–130 W** — scrie limita în SMU prin RyzenAdj
-  (`STAPM`, `PPT FAST`, `PPT SLOW`, `Tctl`), exact ca un tool de TDP.
-- **Cinci presetări** pentru tranziții rapide:
+- **15–130 W power slider** — writes the limit to the SMU through RyzenAdj
+  (`STAPM`, `PPT FAST`, `PPT SLOW`, `Tctl`).
+- **Five presets** for quick transitions:
 
-  | Preset | Țintă | CPU | GPU | NPU | Când |
+  | Preset | Target | CPU | GPU | NPU | When |
   |---|---|---|---|---|---|
-  | Remote | 25 W | 1.8 GHz, boost off | DPM low, SCLK ≤ 1000 MHz | oprit | lucrezi cu un LLM remote, mașina poate sta la consum minim |
-  | Eco | 35 W | 2.2 GHz, boost off | SCLK ≤ 1400 MHz | oprit | navigare, documente, sesiuni lungi |
-  | Echilibrat | 55 W | auto | auto | pornit | utilizare normală |
-  | LLM local | 90 W | auto (boost) | auto (până la 3000 MHz) | pornit | inferență locală pe iGPU |
-  | Maxim | 120 W | auto (boost) | auto | pornit | batch-uri grele, benchmark |
+  | Remote | 25 W | 1.8 GHz, boost off | DPM low, SCLK ≤ 1000 MHz | off | remote LLM work, minimum idle power |
+  | Eco | 35 W | 2.2 GHz, boost off | SCLK ≤ 1400 MHz | off | browsing, documents, long sessions |
+  | Balanced | 55 W | auto | auto | on | normal use |
+  | Local LLM | 90 W | auto (boost) | auto (up to 3000 MHz) | on | local inference on the iGPU |
+  | Max | 120 W | auto (boost) | auto | on | heavy batches, benchmarks |
 
-- **Profil firmware ACPI** (`low-power` / `balanced` / `performance`). Pe EVO-X5 Pro
-  profilul `low-power` limitează CPU-ul la 3.1 GHz; `balanced` și `performance`
-  deblochează boost-ul de 5.25 GHz. De aceea presetările de putere mare schimbă
-  și profilul.
-- **CPU**: plafon de frecvență per policy, boost on/off, EPP
-  (`power` … `performance`), guvernator.
-- **GPU integrat**: nivel DPM (`auto` / `low` / `high`) și plafon SCLK prin
-  `pp_od_clk_voltage` (600–3000 MHz; plafonul cere bitul de overdrive din
-  `amdgpu.ppfeaturemask`).
-- **NPU XDNA 2**: pornire/oprire prin bind/unbind pe driverul `amdxdna`.
-- **Ventilatoare**: curbă hardware pe plăci cu driver EC (`ec_su_axb35`),
-  cu praguri de temperatură, mod auto/curbă/fix și RPM live. Pe EVO-X5 Pro,
-  unde kernelul nu expune EC-ul, cardul arată modul firmware (BIOS/P-MODE).
-- **Undervolt CPU** (Curve Optimizer, 0…−30) și limită termică Tctl prin RyzenAdj.
-- **Telemetrie live**: putere pachet (PPT), temperaturi CPU/GPU, frecvențe,
-  SCLK, încărcare GPU, RAM, stare NPU.
-- **Persistență**: ultimul profil este salvat și reaplicat automat la boot.
-- **Iconiță în bara de sus** (Ubuntu AppIndicators) cu meniul **Open / Stop**:
-  Open deschide fereastra, Stop închide fereastra și iconița. Pornește automat
-  la login și rămâne în fundal.
-- **CLI** (`gorgonhalopowerctl`) pentru scripting și **daemon root** cu socket Unix.
+- **ACPI firmware profile** (`low-power` / `balanced` / `performance`). On the
+  EVO-X5 Pro, `low-power` caps the CPU at 3.1 GHz; `balanced` and `performance`
+  unlock the 5.25 GHz boost. That is why high-power presets also change the
+  profile.
+- **CPU**: per-policy frequency ceiling, boost on/off, EPP
+  (`power` … `performance`), governor.
+- **Integrated GPU**: DPM level (`auto` / `low` / `high`) and an SCLK cap via
+  `pp_od_clk_voltage` (600–3000 MHz; requires the amdgpu overdrive bit).
+- **NPU XDNA 2**: enable/disable through bind/unbind on `amdxdna`.
+- **Fans**: hardware fan curve on boards that expose the EC interface
+  (`ec_su_axb35`) with temperature thresholds, auto/curve/fixed modes and live
+  RPM. On the EVO-X5 Pro, where the kernel does not expose the EC, the card
+  reports the firmware mode (BIOS/P-MODE).
+- **CPU undervolt** (Curve Optimizer, 0…−30) and Tctl thermal limit via RyzenAdj.
+- **Live telemetry**: package power (PPT), CPU/GPU temperatures, clocks, SCLK,
+  GPU load, RAM, NPU state and fan RPM where available.
+- **Persistence**: the last profile is saved and reapplied on boot.
+- **Status-bar icon** (Ubuntu AppIndicators) with an **Open / Stop** menu:
+  Open shows the window, Stop closes the window and the icon. The tray starts
+  automatically at login and stays in the background.
+- **CLI** (`gorgonhalopowerctl`) for scripting and a **root daemon** with a Unix
+  socket.
 
-## Instalare
+## Install
 
-Necesită Ubuntu/Debian cu GNOME, Python 3.10+, PyGObject, GTK 4, libadwaita
-și `gir1.2-ayatanaappindicator3-0.1` pentru iconița din bara de sus
-(instalarea o face automat).
+Requires Ubuntu/Debian with GNOME, Python 3.10+, PyGObject, GTK 4, libadwaita
+and `gir1.2-ayatanaappindicator3-0.1` for the status-bar icon (the installer
+handles it).
 
 ```bash
 cd ~/Documents/Code/GorgonHaloPower
 sudo ./install.sh --with-ryzenadj
 ```
 
-Installer-ul:
+The installer:
 
-1. copiază aplicația în `/opt/gorgonhalopower`;
-2. creează grupul `gorgonhalopower`, adaugă utilizatorul curent și îl autorizează
-   în `/etc/gorgonhalopower/allowed_uids`;
-3. instalează și pornește `gorgonhalopowerd.service` (root, cu socket în
+1. copies the app to `/opt/gorgonhalopower`;
+2. creates the `gorgonhalopower` group, adds the current user and authorises it
+   in `/etc/gorgonhalopower/allowed_uids`;
+3. installs and starts `gorgonhalopowerd.service` (root, socket at
    `/run/gorgonhalopower/control.sock`);
-4. instalează intrarea din meniu, iconița și autostart-ul pentru tray
+4. installs the menu entry, icon and tray autostart
    (`~/.config/autostart/ro.solitarium.GorgonHaloPower.desktop`);
-5. cu `--with-ryzenadj` compilează [RyzenAdj](https://github.com/FlyGoat/RyzenAdj)
-   din sursă în `/usr/local/bin/ryzenadj` (necesită `apt`, `cmake`, `libpci-dev`).
+5. with `--with-ryzenadj`, builds [RyzenAdj](https://github.com/FlyGoat/RyzenAdj)
+   from source into `/usr/local/bin/ryzenadj` (requires `apt`, `cmake`,
+   `libpci-dev`).
 
-După instalare, rulează o dată `gorgonhalopower` pentru a porni iconița în
-sesiunea curentă; la următorul login pornește singură.
+After installation, run `gorgonhalopower` once to start the icon in the current
+session; it starts automatically on the next login.
 
-Dacă nu vrei să instalezi RyzenAdj acum:
+If you do not want RyzenAdj now:
 
 ```bash
 sudo ./install.sh --no-ryzenadj
 ```
 
-Aplicația pornește și fără el, dar slider-ul de wați nu poate limita exact
-consumul; presetările încă aplică profilul firmware și plafoanele CPU/GPU.
+The app still runs without it, but the watt slider cannot cap power exactly;
+presets still apply the firmware profile and CPU/GPU ceilings.
 
-### Cerințe pentru control exact în wați
+### Exact watt control requirements
 
-1. **Secure Boot dezactivat** în BIOS (RyzenAdj are nevoie de acces MMIO).
-2. **`iomem=relaxed`** în kernel cmdline dacă `/dev/mem` este strict:
+1. **Secure Boot disabled** in the BIOS (RyzenAdj needs MMIO access).
+2. **`iomem=relaxed`** in the kernel command line if `/dev/mem` is strict:
 
    ```bash
    sudo sed -i 's/GRUB_CMDLINE_LINUX_DEFAULT="\(.*\)"/GRUB_CMDLINE_LINUX_DEFAULT="\1 iomem=relaxed"/' /etc/default/grub
@@ -98,99 +100,101 @@ consumul; presetările încă aplică profilul firmware și plafoanele CPU/GPU.
    sudo reboot
    ```
 
-3. Verifică totul cu:
+3. Verify everything with:
 
    ```bash
    gorgonhalopowerctl doctor
    ```
 
-Doctorul raportează Secure Boot, lockdown, `/dev/mem`, `iomem=relaxed`,
-starea RyzenAdj, profilurile firmware, overdrive-ul GPU și NPU.
+The doctor reports Secure Boot, lockdown, `/dev/mem`, `iomem=relaxed`,
+RyzenAdj status, firmware profiles, GPU overdrive, NPU and fan control.
 
-### Overdrive GPU (pentru plafonul SCLK)
+### GPU overdrive (for the SCLK cap)
 
-Pentru a putea scrie în `pp_od_clk_voltage`, kernelul are nevoie de bitul
-`0x4000` în masca amdgpu. Verifică:
+Writing `pp_od_clk_voltage` requires bit `0x4000` in the amdgpu feature mask.
+Check it:
 
 ```bash
 cat /sys/module/amdgpu/parameters/ppfeaturemask
-# exemplu: 0xfff7bfff  ->  fără 0x4000
+# example: 0xfff7bfff  ->  bit 0x4000 missing
 ```
 
-Dacă lipsește, adaugă în `/etc/default/grub` (în `GRUB_CMDLINE_LINUX_DEFAULT`):
+If it is missing, add this to `GRUB_CMDLINE_LINUX_DEFAULT` in
+`/etc/default/grub`:
 
 ```
 amdgpu.ppfeaturemask=0xfff7ffff
 ```
 
-apoi:
+then:
 
 ```bash
 sudo update-grub
 sudo reboot
 ```
 
-Valoarea `0xfff7ffff` este masca ta actuală (`0xfff7bfff`) cu bitul `0x4000`
-activat. Nu folosi `0xffffffff` decât dacă știi ce faci: activează și funcții
-experimentale. Fără acest bit, **DPM low/high funcționează**, dar plafonul
-SCLK este refuzat de driver; Gorgon Halo Power îți arată eroarea.
+`0xfff7ffff` is the current mask (`0xfff7bfff`) with bit `0x4000` enabled.
+Do not use `0xffffffff` unless you know what you are doing: it also enables
+experimental features. Without this bit **DPM low/high still works**, but the
+SCLK cap is refused by the driver; Gorgon Halo Power shows the error.
 
-Sau rulează scriptul care calculează masca și face backup la GRUB:
+Or run the helper that computes the mask and backs up GRUB:
 
 ```bash
 sudo ./scripts/enable-gpu-overdrive.sh
 sudo reboot
 ```
 
-## Utilizare
+## Usage
 
-Deschide **Gorgon Halo Power** din meniul de aplicații sau rulează:
+Open **Gorgon Halo Power** from the applications menu or run:
 
 ```bash
 gorgonhalopower
 ```
 
-1. Alege o presetare (Remote / Eco / Echilibrat / LLM local / Maxim) sau mișcă
-   slider-ul de putere.
-2. Apasă **Aplică**. Setările ajung în daemon, care scrie în sysfs/SMU.
-3. Pentru reglaje fine, derulează la cardurile **Procesor**, **GPU integrat**,
-   **NPU**, **Profil firmware** și **SMU**.
+1. Pick a preset (Remote / Eco / Balanced / Local LLM / Max) or move the power
+   slider.
+2. Press **Apply**. The settings go to the daemon, which writes sysfs/SMU.
+3. For fine tuning, scroll to **Processor**, **Integrated GPU**, **Fans**,
+   **NPU**, **Firmware profile** and **SMU**.
 
-„Reaplică la pornire” salvează profilul curent în `/var/lib/gorgonhalopower/state.json`.
+“Reapply at startup” saves the current profile in
+`/var/lib/gorgonhalopower/state.json`.
 
-### Startup, tray și persistență
+### Startup, tray and persistence
 
-- La login, `gorgonhalopower-tray` pornește automat și afișează iconița în bara
-  de sus. Fereastra principală nu se deschide singură.
-- Iconița folosește extensia **Ubuntu AppIndicators** (activă implicit pe
-  Ubuntu). Dacă nu apare, verifică:
+- At login, `gorgonhalopower-tray` starts automatically and shows the icon in
+  the top bar. The main window does not open by itself.
+- Click the icon → **Open** (show the window) or **Stop** (close the window and
+  the icon).
+- The icon uses the **Ubuntu AppIndicators** extension (enabled by default on
+  Ubuntu). If it does not appear, check:
   `gnome-extensions enable ubuntu-appindicators@ubuntu.com`.
-- Click pe iconiță → **Open** (deschide fereastra) sau **Stop** (închide
-  fereastra și iconița).
-- **Stop nu oprește daemonul**: setările rămân active, iar serviciul le
-  reaplică la următorul boot dacă „Reaplică la pornire” este activ. Pentru a
-  readuce iconița, rulează din nou `gorgonhalopower` sau deloghează-te/reloghează-te.
-- Pentru a opri definitiv pornirea automată a iconiței:
+- **Stop does not stop the daemon**: settings stay active and the service
+  reapplies them on the next boot if “Reapply at startup” is enabled. To bring
+  the icon back, run `gorgonhalopower` again or log out/in.
+- To disable the tray autostart permanently:
   `rm ~/.config/autostart/ro.solitarium.GorgonHaloPower.desktop`.
-- `gorgonhalopower --no-tray` pornește doar fereastra, fără iconiță (debug).
-- Autostart-ul iconiței este separat de „Reaplică la pornire” al daemonului:
-  primul pornește tray-ul la login, al doilea reaplică limitele de putere salvate.
-- Comenzile au și aliasuri scurte: `gorgon-halo-power`,
-  `gorgon-halo-powerctl`, `gorgon-halo-power-tray`.
+- `gorgonhalopower --no-tray` starts only the window, without the icon (debug).
+- The tray autostart is separate from the daemon’s “Reapply at startup”: the
+  first starts the tray at login, the second reapplies saved power limits.
+- Short aliases: `gorgon-halo-power`, `gorgon-halo-powerctl`,
+  `gorgon-halo-power-tray`.
 
 ### CLI
 
 ```bash
-gorgonhalopowerctl status                 # stare + senzori
-gorgonhalopowerctl preset remote          # 25 W, CPU/GPU limitate, NPU oprit
-gorgonhalopowerctl preset local           # 90 W, boost deblocat, pentru LLM local
+gorgonhalopowerctl status                 # status + sensors
+gorgonhalopowerctl preset remote          # 25 W, CPU/GPU capped, NPU off
+gorgonhalopowerctl preset local           # 90 W, boost unlocked, for local LLM
 gorgonhalopowerctl apply --watts 45 --cpu-max 2600 --gpu-cap --gpu-max 1600
-gorgonhalopowerctl reset                  # revine la valorile de bază
-gorgonhalopowerctl doctor                 # diagnostic
-gorgonhalopowerctl autostart off          # nu reaplica profilul salvat la boot
+gorgonhalopowerctl reset                  # back to defaults
+gorgonhalopowerctl doctor                 # diagnostics
+gorgonhalopowerctl autostart off          # do not reapply saved profile at boot
 ```
 
-Exemplu de automatizare înainte/după o sesiune locală:
+Example automation around a local session:
 
 ```bash
 gorgonhalopowerctl preset local
@@ -198,20 +202,19 @@ llama-server -m model.gguf ...
 gorgonhalopowerctl preset remote
 ```
 
-### Ventilatoare și fan curve
+### Fans and fan curve
 
-EVO-X5 Pro are **3 ventilatoare** (2× 8030 CPU + 1× 8015 sistem), dar
-kernelul actual **nu expune niciun PWM/EC** pentru ele: sunt conduse de
-EC/BIOS. Pe această mașină, cardul **Ventilatoare** din aplicație afișează
-„Firmware (EC/BIOS)” și îți spune să folosești curba din BIOS (dacă există
-opțiunea Smart Fan) sau modurile P-MODE (Silent/Balanced/Performance), care
-schimbă și comportamentul ventilatoarelor.
+The EVO-X5 Pro has **3 fans** (2× 8030 CPU + 1× 8015 system), but the current
+kernel exposes **no PWM/EC** interface for them: they are controlled by the
+EC/BIOS. On this machine the **Fans** card shows “Firmware (EC/BIOS)” and points
+you to the BIOS curve (if the BIOS has Smart Fan) or the P-MODE modes
+(Silent/Balanced/Performance), which also change fan behaviour.
 
-Pentru plăcile **Sixunited AXB35-02** (GMKtec EVO-X2, Bosgame M5, FEVM FA-EX9,
-Peladn YO1, NIMO, Corsair AI Workstation 300) există driverul comunitar
-[ec_su_axb35-linux](https://github.com/cmetz/ec-su_axb35-linux). Dacă îl
-instalezi, apare `/sys/class/ec_su_axb35` și Gorgon Halo Power activează
-automat editorul de curbă:
+For **Sixunited AXB35-02** boards (GMKtec EVO-X2, Bosgame M5, FEVM FA-EX9,
+Peladn YO1, NIMO, Corsair AI Workstation 300) there is a community driver,
+[ec_su_axb35-linux](https://github.com/cmetz/ec-su_axb35-linux). If installed,
+`/sys/class/ec_su_axb35` appears and Gorgon Halo Power automatically enables the
+curve editor:
 
 ```bash
 gorgonhalopowerctl fan
@@ -220,80 +223,81 @@ gorgonhalopowerctl fan --mode fixed --level 3
 gorgonhalopowerctl fan --mode auto
 ```
 
-Editorul folosește 5 praguri de temperatură pentru treptele 20/40/60/80/100%;
-rampdown-ul se calculează cu 5 °C sub rampup.
+The editor uses five temperature thresholds for the 20/40/60/80/100% steps;
+ramp-down is computed 5 °C below ramp-up.
 
-**Experimental, doar dacă știi ce faci:** driverul AXB35 **nu este confirmat
-pentru EVO-X5 Pro**. Îl poți încerca explicit:
+**Experimental, only if you know what you are doing:** the AXB35 driver is
+**not confirmed for the EVO-X5 Pro**. You can try it explicitly:
 
 ```bash
 sudo ./scripts/install-axb35-ec.sh
 ```
 
-Scriptul avertizează, compilează modulul din sursă și îl încarcă. Revenire:
-`sudo rmmod ec_su_axb35` (readuce ventilatoarele în auto). Dacă nu apare
-`/sys/class/ec_su_axb35` sau valorile RPM sunt aiurea, nu insista: folosește
-curba din BIOS.
+The script warns, builds the module from source and loads it. Revert with
+`sudo rmmod ec_su_axb35` (returns the fans to auto). If
+`/sys/class/ec_su_axb35` does not appear or the RPM values look wrong, do not
+insist: use the BIOS curve instead.
 
-## Cum funcționează
+## How it works
 
-Daemonul rulează ca root și este singurul care scrie în hardware. GUI-ul și CLI-ul
-vorbesc cu el printr-un socket Unix cu protocol JSON; accesul este limitat la
-root și la utilizatorii din `/etc/gorgonhalopower/allowed_uids` sau grupul `gorgonhalopower`
-(verificat cu `SO_PEERCRED`, nu doar prin permisiunile fișierului socket).
+The daemon runs as root and is the only component that writes hardware. The GUI
+and CLI talk to it over a Unix socket using a JSON protocol; access is limited
+to root and users listed in `/etc/gorgonhalopower/allowed_uids` or the
+`gorgonhalopower` group (verified with `SO_PEERCRED`, not just socket
+permissions).
 
-| Strat | Interfață | Folosit pentru |
+| Layer | Interface | Used for |
 |---|---|---|
-| Putere pachet | `ryzenadj --stapm-limit/--fast-limit/--slow-limit/--tctl-temp` | ținta în wați, limita termică |
-| Firmware | `/sys/firmware/acpi/platform_profile` | modul ACPI al platformei, plafonul CPU |
-| CPU | `cpufreq/policy*/scaling_max_freq`, `energy_performance_preference`, `scaling_governor`, `boost` | plafon, EPP, guvernator |
-| GPU | `power_dpm_force_performance_level`, `pp_od_clk_voltage` | DPM, plafon SCLK |
-| NPU | `amdxdna/{bind,unbind}` | pornire/oprire driver |
+| Package power | `ryzenadj --stapm-limit/--fast-limit/--slow-limit/--tctl-temp` | watt target, thermal limit |
+| Firmware | `/sys/firmware/acpi/platform_profile` | platform ACPI mode, CPU ceiling |
+| CPU | `cpufreq/policy*/scaling_max_freq`, `energy_performance_preference`, `scaling_governor`, `boost` | ceiling, EPP, governor |
+| GPU | `power_dpm_force_performance_level`, `pp_od_clk_voltage` | DPM, SCLK cap |
+| NPU | `amdxdna/{bind,unbind}` | driver on/off |
+| Fans | `/sys/class/ec_su_axb35/fan*` | curve, fixed level, RPM |
 
-Ordinea de aplicare este importantă: mai întâi profilul firmware (care poate
-schimba plafonul CPU), apoi CPU/GPU/NPU, iar la final limitele SMU (pentru că
-schimbarea profilului firmware rescrie limitele de putere).
+Apply order matters: firmware profile first (it can change the CPU ceiling),
+then CPU/GPU/NPU, then the SMU limits (because changing the firmware profile
+rewrites the power limits), and fans last.
 
-## Limitări și siguranță
+## Limitations and safety
 
-- **Limitele SMU sunt volatile.** Un reboot readuce limitele BIOS-ului. Aplicația
-  reaplică profilul salvat la pornire dacă autostart-ul este activ.
-- **cTDP oficial 45–120 W** (unele plăci 130 W). Sub 45 W firmware-ul poate
-  ignora sau limita valoarea; slider-ul permite 15 W pentru scenarii de repaus,
-  dar rezultatul real depinde de BIOS.
-- **GPU**: overdrive-ul expune doar SCLK 600–3000 MHz, fără tensiune. Nu există
-  overclock peste 3000 MHz prin această interfață; `ppfeaturemask` și BIOS-ul
-  pot refuza scrierea (aplicația raportează eroarea).
-- **NPU**: kernelul mainline nu expune frecvență/voltaj pentru XDNA 2. Poți doar
-  să oprești driverul (economie la repaus) sau să-l pornești.
-- **Curve Optimizer** (−30…0) poate cauza instabilitate. Începe cu valori mici
-  (−5, −10) și testează. Resetarea la 0 sau reboot-ul revine la normal.
-- **power-profiles-daemon** poate rescrie `platform_profile` când se schimbă
-  sursa de alimentare. Pe desktop nu apare des; dacă se întâmplă, reaplică
-  presetul.
-- **Ventilatoarele** depind de EC/BIOS; control direct doar când kernelul
-  expune interfața EC (de exemplu driverul AXB35).
-- **Pe EVO-X5 Pro**, curba custom de ventilatoare nu este expusă de kernel;
-  este nevoie de BIOS (Smart Fan) sau de un driver EC compatibil.
+- **SMU limits are volatile.** A reboot restores the BIOS limits. The app
+  reapplies the saved profile at startup if autostart is enabled.
+- **Official cTDP is 45–120 W** (some boards 130 W). Below 45 W the firmware may
+  ignore or clamp the value; the slider allows 15 W for idle scenarios, but the
+  real result depends on the BIOS.
+- **GPU**: overdrive exposes only SCLK 600–3000 MHz, with no voltage control.
+  There is no overclock above 3000 MHz through this interface;
+  `ppfeaturemask` and the BIOS may refuse the write (the app reports it).
+- **NPU**: the mainline kernel does not expose frequency/voltage for XDNA 2.
+  You can only turn the driver off (idle savings) or on.
+- **Curve Optimizer** (−30…0) can cause instability. Start with small values
+  (−5, −10) and test. Reset to 0 or reboot to recover.
+- **power-profiles-daemon** may rewrite `platform_profile` when the power
+  source changes. On a desktop this is rare; if it happens, reapply the preset.
+- **Fans** depend on EC/BIOS; direct control only when the kernel exposes the
+  EC interface (for example the AXB35 driver).
+- **On the EVO-X5 Pro**, a custom fan curve is not exposed by the kernel; use
+  the BIOS (Smart Fan) or a compatible EC driver.
 
-## Dezinstalare
+## Uninstall
 
 ```bash
-sudo ./uninstall.sh          # păstrează /var/lib/gorgonhalopower
-sudo ./uninstall.sh --purge  # șterge și starea salvată
+sudo ./uninstall.sh          # keeps /var/lib/gorgonhalopower
+sudo ./uninstall.sh --purge  # also removes saved state
 ```
 
-RyzenAdj rămâne instalat, pentru că poate fi folosit și de alte utilitare.
+RyzenAdj stays installed because other tools may use it.
 
-## Dezvoltare
+## Development
 
 ```bash
 cd ~/Documents/Code/GorgonHaloPower
 PYTHONPATH=. python3 -m unittest discover -s tests -v
 ```
 
-Testele folosesc un sysfs fals (`tests/helpers.py`) și un RyzenAdj fals, deci
-pot rula fără root. Pentru o demonstrație fără scrieri reale:
+Tests use a fake sysfs (`tests/helpers.py`) and a fake RyzenAdj, so they run
+without root. For a demo without real writes:
 
 ```bash
 python3 -m gorgonhalopower.daemon --dry-run --socket /tmp/gorgonhalopower-demo.sock \
@@ -301,26 +305,28 @@ python3 -m gorgonhalopower.daemon --dry-run --socket /tmp/gorgonhalopower-demo.s
 GORGONHALOPOWER_SOCKET=/tmp/gorgonhalopower-demo.sock python3 -m gorgonhalopower
 ```
 
-Structura:
+Structure:
 
 ```
-gorgonhalopower/
+GorgonHaloPower/
 ├── gorgonhalopower/
-│   ├── backend.py     # sysfs, amdgpu, amdxdna, RyzenAdj, senzori
-│   ├── daemon.py      # serviciu root + socket JSON
-│   ├── client.py      # client Unix socket
-│   ├── cli.py         # gorgonhalopowerctl
-│   ├── app.py         # GTK4 / libadwaita
-│   ├── model.py       # Settings, Capabilities, presetări
-│   ├── session.py     # lock pentru tray, lansare GUI/tray
-│   ├── tray.py        # iconița GTK3/Ayatana din bara de sus
+│   ├── backend.py      # sysfs, amdgpu, amdxdna, RyzenAdj, sensors, EC fans
+│   ├── daemon.py       # root service + JSON socket + fan/state persistence
+│   ├── client.py       # Unix socket client
+│   ├── cli.py          # gorgonhalopowerctl
+│   ├── app.py          # GTK4 / libadwaita
+│   ├── model.py        # Settings, Capabilities, FanSettings, presets
+│   ├── session.py      # tray lock, GUI/tray launch helpers
+│   ├── tray.py         # GTK3/Ayatana status-bar icon
 │   └── constants.py
-├── data/              # .desktop, .service, autostart, iconiță
-├── scripts/           # build RyzenAdj, overdrive GPU, driver EC experimental
+├── data/               # .desktop, .service, autostart, icon
+├── docs/preview.png
+├── scripts/            # RyzenAdj, GPU overdrive, experimental EC driver
 ├── tests/
-└── install.sh
+├── install.sh
+└── uninstall.sh
 ```
 
-## Licență
+## License
 
-MIT. Vezi [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

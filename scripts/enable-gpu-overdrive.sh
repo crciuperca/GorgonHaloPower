@@ -4,7 +4,7 @@
 set -euo pipefail
 
 if [[ ${EUID:-$(id -u)} -ne 0 ]]; then
-    echo "rulează ca root: sudo $0" >&2
+    echo "run as root: sudo $0" >&2
     exit 1
 fi
 
@@ -13,12 +13,12 @@ current_dec=$((current))
 new="$(printf '0x%x' $((current_dec | 0x4000)))"
 
 if grep -q 'amdgpu.ppfeaturemask=' /etc/default/grub; then
-    echo "Există deja un amdgpu.ppfeaturemask în /etc/default/grub."
-    echo "Editează manual valoarea la $new (sau elimină duplicatele) și rulează update-grub."
+    echo "An amdgpu.ppfeaturemask entry already exists in /etc/default/grub."
+    echo "Edit the value to $new manually (or remove duplicates) and run update-grub."
     exit 1
 fi
 if ! grep -q '^GRUB_CMDLINE_LINUX_DEFAULT=' /etc/default/grub; then
-    echo "Nu găsesc GRUB_CMDLINE_LINUX_DEFAULT în /etc/default/grub." >&2
+    echo "Cannot find GRUB_CMDLINE_LINUX_DEFAULT in /etc/default/grub." >&2
     exit 1
 fi
 
@@ -28,10 +28,10 @@ sed -i "s|^\(GRUB_CMDLINE_LINUX_DEFAULT=\"[^\"]*\)\"|\1 amdgpu.ppfeaturemask=$ne
 
 if ! grep -q "amdgpu.ppfeaturemask=$new" /etc/default/grub; then
     cp -a "$backup" /etc/default/grub
-    echo "Modificarea a eșuat; am restaurat /etc/default/grub din $backup." >&2
+    echo "The change failed; restored /etc/default/grub from $backup." >&2
     exit 1
 fi
 
 update-grub
-echo "Adăugat amdgpu.ppfeaturemask=$new (backup: $backup)."
-echo "Repornește pentru activarea overdrive-ului GPU."
+echo "Added amdgpu.ppfeaturemask=$new (backup: $backup)."
+echo "Reboot to enable GPU overdrive."

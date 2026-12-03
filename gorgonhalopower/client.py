@@ -39,36 +39,36 @@ class Client:
                 chunks.append(chunk)
                 total += len(chunk)
                 if total > MAX_RESPONSE:
-                    raise ClientError("răspuns prea mare")
+                    raise ClientError("response too large")
                 if b"\n" in chunk:
                     break
         except FileNotFoundError as exc:
             raise ClientError(
-                f"serviciul Gorgon Halo Power nu rulează (lipsește {self.socket_path})"
+                f"Gorgon Halo Power service is not running (missing {self.socket_path})"
             ) from exc
         except ConnectionRefusedError as exc:
-            raise ClientError("serviciul Gorgon Halo Power nu răspunde") from exc
+            raise ClientError("Gorgon Halo Power service is not responding") from exc
         except PermissionError as exc:
             raise ClientError(
-                f"nu am permisiunea de a accesa {self.socket_path}; rulează instalarea"
+                f"no permission to access {self.socket_path}; run the installer"
             ) from exc
         except socket.timeout as exc:
-            raise ClientError("serviciul Gorgon Halo Power nu a răspuns la timp") from exc
+            raise ClientError("Gorgon Halo Power service did not respond in time") from exc
         finally:
             sock.close()
         if not chunks:
-            raise ClientError("răspuns gol de la serviciu")
+            raise ClientError("empty response from the service")
         try:
             response = json.loads(b"".join(chunks).decode("utf-8").splitlines()[0])
         except (ValueError, IndexError) as exc:
-            raise ClientError("răspuns invalid de la serviciu") from exc
+            raise ClientError("invalid response from the service") from exc
         if not isinstance(response, dict):
-            raise ClientError("răspuns invalid de la serviciu")
+            raise ClientError("invalid response from the service")
         # ``ok: false`` with an ``error`` field is a protocol/authorization
         # failure.  An apply that partially failed still returns the full
         # result payload and must reach the caller.
         if response.get("ok") is False and response.get("error"):
-            raise ClientError(str(response.get("error") or "cerere refuzată"))
+            raise ClientError(str(response.get("error") or "request refused"))
         return response
 
     def ping(self) -> dict[str, Any]:

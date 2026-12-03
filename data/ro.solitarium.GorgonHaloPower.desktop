@@ -2,7 +2,7 @@
 Type=Application
 Name=Gorgon Halo Power
 GenericName=Power control
-Comment=Controlul puterii pentru AMD Ryzen AI Max (Strix Halo)
+Comment=Power control for AMD Ryzen AI Max (Strix Halo)
 Exec=/usr/local/bin/gorgonhalopower
 Icon=ro.solitarium.GorgonHaloPower
 Terminal=false
