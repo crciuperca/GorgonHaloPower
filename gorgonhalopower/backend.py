@@ -639,7 +639,7 @@ class PowerBackend:
         result.warnings = _dedupe(warnings)
         result.errors = _dedupe(errors)
         result.applied = applied
-        result.ok = not errors
+        result.ok = not errors and bool(applied)
         return result
 
     def _apply_cpu(
