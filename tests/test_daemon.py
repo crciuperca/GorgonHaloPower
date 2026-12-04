@@ -163,6 +163,24 @@ class DaemonTests(unittest.TestCase):
         self.assertIn("CPU / cpufreq", names)
         self.assertTrue(all("status" in check for check in checks))
 
+    def test_set_watts_only_changes_power(self) -> None:
+        self.client.apply(
+            Settings(watts=55, platform_profile="low-power", cpu_max_mhz=1800)
+        )
+        before = self.client.status()["settings"]
+        response = self.client.set_watts(25)
+        self.assertTrue(response["ok"], response)
+        after = self.client.status()["settings"]
+        self.assertEqual(after["watts"], 25)
+        self.assertEqual(after["cpu_max_mhz"], before["cpu_max_mhz"])
+        self.assertEqual(after["platform_profile"], before["platform_profile"])
+        self.assertEqual(
+            (
+                self.root / "sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq"
+            ).read_text().strip(),
+            "1800000",
+        )
+
     def test_fan_apply_and_status(self) -> None:
         data = self.client.status()
         self.assertEqual(data["caps"]["fan_kind"], "ec")

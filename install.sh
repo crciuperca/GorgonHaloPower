@@ -108,11 +108,49 @@ fi
 TARGET_GROUP="$(id -gn "$TARGET_USER")"
 TARGET_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6)"
 if [[ -n "$TARGET_HOME" && -d "$TARGET_HOME" ]]; then
-    if ! install -d -m 0755 -o "$TARGET_USER" -g "$TARGET_GROUP" "$TARGET_HOME/.config/autostart" \
-        || ! install -m 0644 -o "$TARGET_USER" -g "$TARGET_GROUP" \
-            "$SCRIPT_DIR/data/ro.solitarium.GorgonHaloPower.autostart.desktop" \
-            "$TARGET_HOME/.config/autostart/ro.solitarium.GorgonHaloPower.desktop"; then
-        echo "Could not install the tray autostart; you can start it manually with gorgonhalopower." >&2
+    # The GNOME Shell extension replaces the GTK3 AppIndicator tray on GNOME.
+    rm -f "$TARGET_HOME/.config/autostart/ro.solitarium.GorgonHaloPower.desktop"
+    EXT_UUID="gorgon-halo-power@local"
+    EXT_ROOT="$TARGET_HOME/.local/share/gnome-shell/extensions"
+    EXT_DIR="$EXT_ROOT/$EXT_UUID"
+    install -d -m 0755 -o "$TARGET_USER" -g "$TARGET_GROUP" "$EXT_ROOT"
+    if install -d -m 0755 -o "$TARGET_USER" -g "$TARGET_GROUP" "$EXT_DIR" \
+        && install -m 0644 -o "$TARGET_USER" -g "$TARGET_GROUP" \
+            "$SCRIPT_DIR/data/gnome-extension/$EXT_UUID/"* "$EXT_DIR/"; then
+        chown -R "$TARGET_USER:$TARGET_GROUP" "$EXT_DIR"
+        TARGET_RUNTIME="/run/user/$TARGET_UID"
+        if [[ -S "$TARGET_RUNTIME/bus" ]]; then
+            CURRENT="$(runuser -u "$TARGET_USER" -- env \
+                XDG_RUNTIME_DIR="$TARGET_RUNTIME" \
+                DBUS_SESSION_BUS_ADDRESS="unix:path=$TARGET_RUNTIME/bus" \
+                gsettings get org.gnome.shell enabled-extensions 2>/dev/null || true)"
+            if [[ -n "$CURRENT" ]]; then
+                NEW="$(python3 - "$CURRENT" <<'PY'
+import ast
+import sys
+
+raw = sys.argv[1].strip()
+if raw.startswith("@as "):
+    raw = raw[4:]
+try:
+    values = ast.literal_eval(raw)
+except Exception:
+    values = []
+if not isinstance(values, list):
+    values = []
+values = [item for item in values if item != "gorgon-halo-power@local"]
+values.append("gorgon-halo-power@local")
+print("[" + ",".join(repr(item) for item in values) + "]")
+PY
+)"
+                runuser -u "$TARGET_USER" -- env \
+                    XDG_RUNTIME_DIR="$TARGET_RUNTIME" \
+                    DBUS_SESSION_BUS_ADDRESS="unix:path=$TARGET_RUNTIME/bus" \
+                    gsettings set org.gnome.shell enabled-extensions "$NEW" >/dev/null 2>&1 || true
+            fi
+        fi
+    else
+        echo "Could not install the GNOME Shell extension." >&2
     fi
 fi
 
@@ -158,10 +196,11 @@ echo "Gorgon Halo Power installed."
 echo "  GUI:    gorgonhalopower  (or from the applications menu)"
 echo "  CLI:    gorgonhalopowerctl status"
 echo "  Doctor: gorgonhalopowerctl doctor"
-echo "  Tray:   gorgonhalopower-tray  (starts automatically at next login)"
+echo "  Panel:  GNOME Shell extension gorgon-halo-power@local"
 echo "  Alias:  gorgon-halo-power, gorgon-halo-powerctl"
 echo
-echo "For the status-bar icon now, run once: gorgonhalopower"
+echo "Log out and back in to load the new status-bar icon and slider."
+echo "If it does not appear: gnome-extensions enable gorgon-halo-power@local"
 echo
 echo "Note: exact watt control (RyzenAdj) requires Secure Boot to be disabled."
 if ! grep -q 'iomem=relaxed' /proc/cmdline; then

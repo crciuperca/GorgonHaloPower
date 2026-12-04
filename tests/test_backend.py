@@ -207,6 +207,40 @@ class BackendTests(unittest.TestCase):
             "5251000",
         )
 
+    def test_apply_watts_only_touches_smu(self) -> None:
+        backend = self.backend()
+        backend.apply(
+            Settings(
+                watts=55,
+                platform_profile="low-power",
+                cpu_max_mhz=1800,
+                gpu_dpm="low",
+                npu_enabled=False,
+            )
+        )
+        cpu_before = (
+            self.root / "sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq"
+        ).read_text().strip()
+        profile_before = (
+            self.root / "sys/firmware/acpi/platform_profile"
+        ).read_text().strip()
+        result = backend.apply_watts(
+            Settings(watts=25, tctl_limit_c=90, curve_optimizer=0)
+        )
+        self.assertTrue(result.ok, result.errors)
+        self.assertEqual(
+            (
+                self.root / "sys/devices/system/cpu/cpufreq/policy0/scaling_max_freq"
+            ).read_text().strip(),
+            cpu_before,
+        )
+        self.assertEqual(
+            (self.root / "sys/firmware/acpi/platform_profile").read_text().strip(),
+            profile_before,
+        )
+        log = Path(str(self.state) + ".log").read_text()
+        self.assertIn("--stapm-limit=25000", log)
+
     def test_without_ryzenadj_warns_and_skips(self) -> None:
         backend = self.backend(ryzenadj=str(Path(self.tmp.name) / "missing"))
         result = backend.apply(Settings(watts=30, cpu_max_mhz=2000))

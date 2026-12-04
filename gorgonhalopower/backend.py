@@ -617,6 +617,31 @@ class PowerBackend:
         result.ok = not errors
         return result
 
+    def apply_watts(self, settings: Settings) -> ApplyResult:
+        """Write only the SMU power/thermal limits.
+
+        Used by the tray/panel slider so changing the watt target never
+        touches the CPU, GPU, NPU or firmware profile.
+        """
+        warnings: list[str] = []
+        errors: list[str] = []
+        applied: list[str] = []
+        result = ApplyResult(dry_run=self.dry_run)
+        self._apply_smu(
+            settings,
+            None,
+            warnings,
+            errors,
+            applied,
+            verify_smu=True,
+        )
+        result.settings = settings
+        result.warnings = _dedupe(warnings)
+        result.errors = _dedupe(errors)
+        result.applied = applied
+        result.ok = not errors
+        return result
+
     def _apply_cpu(
         self,
         settings: Settings,

@@ -47,17 +47,18 @@ simulation mode (no privileged writes); real sysfs/SMU writes are enabled after
 - **Live telemetry**: package power (PPT), CPU/GPU temperatures, clocks, SCLK,
   GPU load, RAM, NPU state and fan RPM where available.
 - **Persistence**: the last profile is saved and reapplied on boot.
-- **Status-bar icon** (Ubuntu AppIndicators) with an **Open / Stop** menu:
-  Open shows the window, Stop closes the window and the icon. The tray starts
-  automatically at login and stays in the background.
+- **GNOME Shell status icon** with a **power limit slider first**, then
+  **Open** and **Close**. The slider writes only the SMU power limit; CPU, GPU,
+  NPU and the firmware profile stay untouched. The icon loads automatically at
+  login and stays in the background.
 - **CLI** (`gorgonhalopowerctl`) for scripting and a **root daemon** with a Unix
   socket.
 
 ## Install
 
-Requires Ubuntu/Debian with GNOME, Python 3.10+, PyGObject, GTK 4, libadwaita
-and `gir1.2-ayatanaappindicator3-0.1` for the status-bar icon (the installer
-handles it).
+Requires Ubuntu/Debian with GNOME, Python 3.10+, PyGObject, GTK 4 and
+libadwaita. The installer also installs the GNOME Shell extension and the
+optional Ayatana/GTK3 tray fallback for non-GNOME desktops.
 
 ```bash
 cd ~/Documents/Code/GorgonHaloPower
@@ -71,14 +72,15 @@ The installer:
    in `/etc/gorgonhalopower/allowed_uids`;
 3. installs and starts `gorgonhalopowerd.service` (root, socket at
    `/run/gorgonhalopower/control.sock`);
-4. installs the menu entry, icon and tray autostart
-   (`~/.config/autostart/ro.solitarium.GorgonHaloPower.desktop`);
+4. installs the menu entry, icon and GNOME Shell extension
+   `gorgon-halo-power@local` (and enables it for the next login);
 5. with `--with-ryzenadj`, builds [RyzenAdj](https://github.com/FlyGoat/RyzenAdj)
    from source into `/usr/local/bin/ryzenadj` (requires `apt`, `cmake`,
    `libpci-dev`).
 
-After installation, run `gorgonhalopower` once to start the icon in the current
-session; it starts automatically on the next login.
+After installation, **log out and back in** to load the GNOME Shell extension.
+If the icon does not appear, run
+`gnome-extensions enable gorgon-halo-power@local`.
 
 If you do not want RyzenAdj now:
 
@@ -162,23 +164,25 @@ gorgonhalopower
 “Reapply at startup” saves the current profile in
 `/var/lib/gorgonhalopower/state.json`.
 
-### Startup, tray and persistence
+### Startup, status icon and persistence
 
-- At login, `gorgonhalopower-tray` starts automatically and shows the icon in
-  the top bar. The main window does not open by itself.
-- Click the icon → **Open** (show the window) or **Stop** (close the window and
-  the icon).
-- The icon uses the **Ubuntu AppIndicators** extension (enabled by default on
-  Ubuntu). If it does not appear, check:
-  `gnome-extensions enable ubuntu-appindicators@ubuntu.com`.
-- **Stop does not stop the daemon**: settings stay active and the service
-  reapplies them on the next boot if “Reapply at startup” is enabled. To bring
-  the icon back, run `gorgonhalopower` again or log out/in.
-- To disable the tray autostart permanently:
-  `rm ~/.config/autostart/ro.solitarium.GorgonHaloPower.desktop`.
-- `gorgonhalopower --no-tray` starts only the window, without the icon (debug).
-- The tray autostart is separate from the daemon’s “Reapply at startup”: the
-  first starts the tray at login, the second reapplies saved power limits.
+- At login, the **Gorgon Halo Power GNOME Shell extension** loads automatically
+  and shows the icon in the top bar. The main window does not open by itself.
+- Click the icon: the first item is the **Power limit slider**, followed by
+  **Open** and **Close**. The slider changes only the SMU power target; it does
+  not touch CPU, GPU, NPU or the firmware profile.
+- **Open** shows the window. **Close** closes the window only; the icon and the
+  daemon stay in the background.
+- If the icon does not appear after login:
+  ```bash
+  gnome-extensions enable gorgon-halo-power@local
+  gnome-extensions info gorgon-halo-power@local
+  ```
+  On a non-GNOME desktop, use the GTK3 fallback `gorgonhalopower-tray`.
+- The daemon keeps applying the saved profile at boot if “Reapply at startup”
+  is enabled. Closing the window does not stop it.
+- `gorgonhalopower --no-tray` starts only the window, without the fallback icon
+  (debug).
 - Short aliases: `gorgon-halo-power`, `gorgon-halo-powerctl`,
   `gorgon-halo-power-tray`.
 
@@ -192,6 +196,9 @@ gorgonhalopowerctl apply --watts 45 --cpu-max 2600 --gpu-cap --gpu-max 1600
 gorgonhalopowerctl reset                  # back to defaults
 gorgonhalopowerctl doctor                 # diagnostics
 gorgonhalopowerctl autostart off          # do not reapply saved profile at boot
+gorgonhalopowerctl watts                  # current power limit
+gorgonhalopowerctl set-watts 25           # change only the power limit
+gorgonhalopowerctl close                  # close the window
 ```
 
 Example automation around a local session:

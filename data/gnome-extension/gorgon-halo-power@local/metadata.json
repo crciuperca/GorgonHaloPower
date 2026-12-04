@@ -1,0 +1,7 @@
+{
+  "uuid": "gorgon-halo-power@local",
+  "name": "Gorgon Halo Power",
+  "description": "Power limit slider and window controls for Gorgon Halo Power.",
+  "shell-version": ["45", "46", "47", "48", "49", "50"],
+  "version": 1
+}

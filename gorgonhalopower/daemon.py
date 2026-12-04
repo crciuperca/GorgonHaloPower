@@ -266,6 +266,18 @@ class PowerDaemon:
             status["ok"] = result.ok
             status["result"] = result.to_dict()
             return status
+        if cmd == "set_watts":
+            watts = request.get("watts")
+            if isinstance(watts, bool) or not isinstance(watts, int):
+                raise ValueError("watts must be an integer")
+            if not WATTS_MIN <= watts <= WATTS_MAX:
+                raise ValueError(f"watts must be between {WATTS_MIN} and {WATTS_MAX}")
+            with self.lock:
+                result = self.apply_watts(watts)
+            status = self.status()
+            status["ok"] = result.ok
+            status["watts_result"] = result.to_dict()
+            return status
         if cmd == "apply_fan":
             if "fan" not in request:
                 raise ValueError("missing fan object")
@@ -378,6 +390,23 @@ class PowerDaemon:
             result.errors,
         )
         self._remember_npu()
+        return result
+
+    def apply_watts(self, watts: int) -> ApplyResult:
+        candidate = self.settings.copy(watts=watts)
+        result = self.backend.apply_watts(candidate)
+        if result.ok and result.applied:
+            self.settings = candidate
+            self.last_applied = _now()
+            self._persist()
+        LOG.info(
+            "Set watts (%s W): ok=%s applied=%s warnings=%s errors=%s",
+            watts,
+            result.ok,
+            result.applied,
+            result.warnings,
+            result.errors,
+        )
         return result
 
     def reset(self, *, source: str) -> ApplyResult:

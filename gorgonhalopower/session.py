@@ -67,6 +67,11 @@ def tray_command() -> list[str]:
 
 
 def ensure_tray() -> None:
+    desktop = os.environ.get("XDG_CURRENT_DESKTOP", "").lower()
+    if "gnome" in desktop or "ubuntu" in desktop:
+        # GNOME uses the Shell extension (with the power slider), not the
+        # GTK3 AppIndicator fallback.
+        return
     if tray_is_running():
         return
     subprocess.Popen(

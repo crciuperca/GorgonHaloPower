@@ -80,6 +80,9 @@ class Client:
     def apply(self, settings: Settings) -> dict[str, Any]:
         return self.request("apply", settings=settings.to_dict())
 
+    def set_watts(self, watts: int) -> dict[str, Any]:
+        return self.request("set_watts", watts=watts)
+
     def apply_fan(self, fan: FanSettings) -> dict[str, Any]:
         return self.request("apply_fan", fan=fan.to_dict())
 

@@ -7,8 +7,10 @@ import json
 import sys
 from typing import Any
 
+from gi.repository import Gio, GLib
+
 from .client import Client, ClientError
-from .constants import APP_NAME, APP_VERSION
+from .constants import APP_ID, APP_NAME, APP_VERSION
 from .model import FanSettings, Settings
 
 
@@ -162,6 +164,45 @@ def cmd_fan(client: Client, args: argparse.Namespace) -> int:
     return 0 if result.get("ok") else 1
 
 
+
+def cmd_watts(client: Client, args: argparse.Namespace) -> int:
+    data = client.status()
+    print(data["settings"]["watts"])
+    return 0
+
+
+def cmd_set_watts(client: Client, args: argparse.Namespace) -> int:
+    response = client.set_watts(args.watts)
+    result = response.get("watts_result") or {}
+    for warning in result.get("warnings") or []:
+        print(f"! {warning}")
+    for error in result.get("errors") or []:
+        print(f"✗ {error}", file=sys.stderr)
+    if result.get("ok"):
+        print(f"Power limit: {args.watts} W")
+    return 0 if result.get("ok") else 1
+
+
+def cmd_close(client: Client, args: argparse.Namespace) -> int:
+    path = "/" + APP_ID.replace(".", "/")
+    try:
+        connection = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        connection.call_sync(
+            APP_ID,
+            path,
+            "org.gtk.Actions",
+            "Activate",
+            GLib.Variant("(sava{sv})", ("quit", [], {})),
+            None,
+            Gio.DBusCallFlags.NONE,
+            1500,
+            None,
+        )
+    except GLib.Error:
+        return 0
+    print("Window closed.")
+    return 0
+
 def cmd_doctor(client: Client, args: argparse.Namespace) -> int:
     checks = client.doctor().get("checks", [])
     symbols = {"ok": "✓", "warn": "!", "error": "✗"}
@@ -237,6 +278,16 @@ def build_parser() -> argparse.ArgumentParser:
     fan.add_argument("--points", help="5 comma-separated temperature thresholds")
     fan.add_argument("--level", type=int, help="fixed level 0–5")
     fan.set_defaults(func=cmd_fan)
+
+    watts = sub.add_parser("watts", help="print the current power limit")
+    watts.set_defaults(func=cmd_watts)
+
+    set_watts = sub.add_parser("set-watts", help="change only the power limit")
+    set_watts.add_argument("watts", type=int)
+    set_watts.set_defaults(func=cmd_set_watts)
+
+    close = sub.add_parser("close", help="close the GTK window")
+    close.set_defaults(func=cmd_close)
 
     doctor = sub.add_parser("doctor", help="environment checks")
     doctor.set_defaults(func=cmd_doctor)
